@@ -4,6 +4,7 @@ Guidance for Claude Code in this repository.
 
 ATBU staff rules chatbot: fine-tune a small model (Qwen3.5-2B) to explain university staff rules,
 and measure what the fine-tuning adds. Plan, locked decisions, release bar: `docs/PLAN.md`.
+Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
 **Current stage: 3 (clauses made, waiting for the owner's number check).** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
 as in force and permission is pending, so work on them stays on this laptop. Never use the two drafts as rules.
@@ -53,6 +54,8 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - Do not use `off_page` clauses (junior salary tables, pages 71-72) until the Registry confirms them.
 - `lead_in` holds the wording an item depends on. Give it to the model with the item. Skip `kind: heading`.
 - Labels are kept as printed, including the documents' own numbering slips (`data/processed/check.md`).
+- The owner's checks arrive as `my_checks.json` from `review.html`. The step that merges them is not written yet.
+  Do not rerun either script while the owner is checking.
 - Tests use invented rules. Never paste ATBU text into code, tests or commit messages: the repo is public.
 
 ## Trial
@@ -78,4 +81,4 @@ tuned to the Constitution and the Disability Act, so adapt it to ATBU's layout; 
 - The compact file runs on the ZeroGPU Space's processor, faster than the full-size model on its GPU, and
   uses no GPU time (`docs/trial_web_2026-12-26.md`). Always pass `-t`: the default thread count nearly froze it.
 - The same file can give different answers on different processors. Test on each device type.
-- Test phone: Tecno Spark 10 (memory size not confirmed by the owner).
+- Test phone: owner said "Android Spark 10" (taken to be a Tecno; exact model and memory not confirmed).

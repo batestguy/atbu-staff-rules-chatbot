@@ -64,3 +64,4 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
 
 - 2026-12-26: Stage 2 documents came from the ATBU website (10 PDFs), not from the Registry. Written permission and the version in force are still needed.
 - 2026-12-26: The two staff rules were split into 800 clauses (537 senior, 263 junior; `src/clauses.py`, 213 pages). Every word is kept once. A second program read the same letters on every page but three; on those, the PDF has text past the page edge. The owner's check against the PDF has not been done. The other documents are not split yet.
+- 2026-12-26: The letter to the Registry now also asks for the salary figures cut off in the junior rules (pages 71 and 72) and the salary tables now in use. Current state is kept in `docs/HANDOFF.md`.

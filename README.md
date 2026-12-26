@@ -3,7 +3,8 @@
 A small language model, fine-tuned to explain Abubakar Tafawa Balewa University's staff
 Conditions of Service and policies, with the exact clause shown beside every explanation.
 
-**Status (2026-12-26): Stage 3, clauses. Documents collected from the ATBU website; permission not yet given. Nothing trained, nothing released.**
+**Status (2026-12-26): Stage 3, clauses. The two staff rules are split into 800 clauses; no person has checked them yet. Permission not yet given. Nothing trained, nothing released.**
+Next steps: [docs/HANDOFF.md](docs/HANDOFF.md).
 This repository contains no ATBU text. The only thing online is a speed trial of the untrained models:
 <https://huggingface.co/spaces/JBZABC/small-model-speed-trial>
 
@@ -29,7 +30,7 @@ The plan, the locked decisions and the release bar are in [docs/PLAN.md](docs/PL
 | `notebooks/` | Colab training notebooks (Stage 5) |
 | `eval/` | Locked test, saved answers, scoring (Stage 4 onwards) |
 | `web/`, `mobile/` | Web page and Android app (Stage 7) |
-| `docs/` | Plan and trial figures |
+| `docs/` | Plan, handoff and trial figures |
 | `.venv/`, `.tools/`, `.cache/`, `.tmp/`, `models/` | Python, downloads, temporary files and models. On this drive only, never in git |
 
 ## Set up
