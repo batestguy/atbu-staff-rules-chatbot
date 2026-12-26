@@ -9,13 +9,14 @@ notebook=$1; run=${2:-$1}; out=runs/${run:?}; mkdir -p "$out/parts"
 session=${SESSION:-atbu-$(echo "$run" | tr '_.' '--' | tr 'A-Z' 'a-z')}
 quiet() { grep -v 'new version of Colab\|colab update\|enable_update_check' | sed '/^$/d'; }
 alive() { colab status -s "$session" 2>&1 | grep -q 'Hardware'; }
+renew() { python3 notebooks/renew_colab_pass.py "$session" >/dev/null 2>&1; }   # the access pass dies after an hour
 
-pull() {   # index.json lists each finished save with its checksum: copy what is new, and keep it only if it is whole
-    colab download -s "$session" /content/saved/index.json "$out/index.new" >/dev/null 2>&1 || return 0
-    python3 -c 'import json,sys; [print(v, k) for k, v in json.load(open(sys.argv[1])).items()]' "$out/index.new" 2>/dev/null |
+pull() {   # small files first; a stalled copy is given up and tried again next time. index.json lists each finished save with its checksum: copy what is new, and keep it only if it is whole
+    timeout 60 colab download -s "$session" /content/saved/index.json "$out/index.new" >/dev/null 2>&1 || return 1
+    python3 -c 'import json,sys; [print(v, k) for k, v in sorted(json.load(open(sys.argv[1])).items(), key=lambda x: x[0].endswith(".tar"))]' "$out/index.new" 2>/dev/null |
     while read -r sum f; do
         [ -f "$out/$f" ] && echo "$sum  $out/$f" | sha256sum -c --status && continue
-        colab download -s "$session" "/content/saved/$f" "$out/$f.new" >/dev/null 2>&1
+        timeout 240 colab download -s "$session" "/content/saved/$f" "$out/$f.new" </dev/null >/dev/null 2>&1 || { echo "copy of $f did not finish"; continue; }
         echo "$sum  $out/$f.new" | sha256sum -c --status 2>/dev/null && mv "$out/$f.new" "$out/$f" && echo "saved on the laptop: $f"
     done
 }
@@ -42,10 +43,13 @@ fi
 for part in "$out"/parts/[0-9][0-9].ipynb; do
     i=$(basename "$part" .ipynb); grep -qx "$i" "$out/done.txt" 2>/dev/null && continue
     echo "=== part $i, $(date +%H:%M:%S)"
-    ( while sleep 45; do pull; done ) & puller=$!
+    renew
+    : > "$out/copying"
+    ( n=0; while sleep 5; [ -f "$out/copying" ]; do n=$((n+1)); [ $((n % 180)) = 0 ] && renew; [ $((n % 9)) = 0 ] && pull; done ) & puller=$!
     colab exec -s "$session" -f "$part" --timeout 14400 2>&1 | quiet | tee "$out/part$i.log" | tail -40
-    kill $puller 2>/dev/null; wait $puller 2>/dev/null
-    pull
+    rm -f "${out:?}/copying"; wait $puller      # let a copy that is under way end, so two never write the same file
+    renew      # the command that just ended put its old pass back
+    pull || { sleep 10; renew; pull; } || echo "NOTE: nothing copied after part $i"
     if grep -q 'Traceback\|Error:' "$out/part$i.log" || ! alive; then
         echo "STOPPED in part $i. Saves are in $out. Run the same line again to go on."; exit 1
     fi

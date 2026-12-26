@@ -76,6 +76,8 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
   after an interruption. Notebooks write to `saved/` through `once()` and `pack()`, and train with `resume_from_checkpoint`.
 - Real runs: `src/build_training.py` makes the sets, `src/prepare_run.py memory|reader 2B <seed>` fills `runs/<name>/`, then
   `run_on_colab.sh train <name>`. Runs are never overwritten. Free Colab gives one machine at a time.
+- The Colab access pass dies after an hour; `renew_colab_pass.py` renews it and can take back a machine the CLI has dropped. Do that before
+  retraining anything. `src/plot_curves.py <runs>` draws the learning curves; `src/score_practice.py` gives rough practice scores.
 - `src/prompts.py` holds the instructions to the model. Training, testing, web and phone must use those exact words.
 - Examples a judge rejects go in `data/processed/train_draft/drop.json` with the reason. Never tune on the locked test.
 - `prove_setup.ipynb` holds invented rules only. It must reach 20 of 20 before any ATBU training.
