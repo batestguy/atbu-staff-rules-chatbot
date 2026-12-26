@@ -3,7 +3,7 @@
 A small language model, fine-tuned to explain Abubakar Tafawa Balewa University's staff
 Conditions of Service and policies, with the exact clause shown beside every explanation.
 
-**Status (2026-12-26): Stage 2, documents. Documents collected from the ATBU website; permission not yet given. Nothing trained, nothing released.**
+**Status (2026-12-26): Stage 3, clauses. Documents collected from the ATBU website; permission not yet given. Nothing trained, nothing released.**
 This repository contains no ATBU text. The only thing online is a speed trial of the untrained models:
 <https://huggingface.co/spaces/JBZABC/small-model-speed-trial>
 
@@ -24,7 +24,8 @@ The plan, the locked decisions and the release bar are in [docs/PLAN.md](docs/PL
 |---|---|
 | `trial/` | Early speed trial of the untrained models on a phone and a free web host |
 | `data/` | Document manifest. PDFs and extracted text stay on the laptop |
-| `src/` | PDF to clause, question building, checks (Stage 3 onwards) |
+| `src/` | `clauses.py` splits the PDFs into clauses; `review_page.py` makes the page for checking them by eye |
+| `tests/` | Tests of the splitter, on invented rules |
 | `notebooks/` | Colab training notebooks (Stage 5) |
 | `eval/` | Locked test, saved answers, scoring (Stage 4 onwards) |
 | `web/`, `mobile/` | Web page and Android app (Stage 7) |
@@ -38,7 +39,7 @@ The plan, the locked decisions and the release bar are in [docs/PLAN.md](docs/PL
 uv python install 3.12.13 --no-bin --no-registry
 uv venv --managed-python --python 3.12.13 .venv
 uv pip install --python .venv\Scripts\python.exe -r requirements.txt
-.venv\Scripts\python.exe -m pytest trial
+.venv\Scripts\python.exe -m pytest
 ```
 
 ## Limits

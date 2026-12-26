@@ -5,7 +5,7 @@ Guidance for Claude Code in this repository.
 ATBU staff rules chatbot: fine-tune a small model (Qwen3.5-2B) to explain university staff rules,
 and measure what the fine-tuning adds. Plan, locked decisions, release bar: `docs/PLAN.md`.
 
-**Current stage: 2.** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
+**Current stage: 3 (clauses made, waiting for the owner's number check).** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
 as in force and permission is pending, so work on them stays on this laptop. Never use the two drafts as rules.
 
 ## Rules that must not break
@@ -37,10 +37,23 @@ The Hugging Face login stays in the user's profile on C: (tiny, shared with othe
 Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 
 ```powershell
-.venv\Scripts\python.exe -m pytest trial                         # all checks
-.venv\Scripts\python.exe -m pytest trial -k good_run             # one check
+.venv\Scripts\python.exe -m pytest                               # all checks
+.venv\Scripts\python.exe -m pytest -k good_run                   # one check
 .venv\Scripts\python.exe trial\summarise.py trial\results\<run>  # trial table
+.venv\Scripts\python.exe src\clauses.py                                      # PDFs to clauses, with checks
+.venv\Scripts\python.exe src\review_page.py                                  # page for the number check
 ```
+
+## Clauses (`src/clauses.py`)
+
+- Output goes to `data/processed/` (never in git). Rerunning resets `checked_by_person` to false.
+- It must keep every word exactly once, and `pdftotext` must agree letter for letter. A disagreement is a
+  finding, not noise: that is how text past the page edge was found.
+- Read pages with the unlimited clip area. PyMuPDF otherwise drops off-page text silently.
+- Do not use `off_page` clauses (junior salary tables, pages 71-72) until the Registry confirms them.
+- `lead_in` holds the wording an item depends on. Give it to the model with the item. Skip `kind: heading`.
+- Labels are kept as printed, including the documents' own numbering slips (`data/processed/check.md`).
+- Tests use invented rules. Never paste ATBU text into code, tests or commit messages: the repo is public.
 
 ## Trial
 
