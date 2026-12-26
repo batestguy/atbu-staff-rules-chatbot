@@ -8,7 +8,7 @@ from test_questions import CLAUSES, COUNTS, GOOD, HELD
 import lock_questions
 from check_questions import problems
 from lock_questions import checksums, merge, verify, why_not_lock
-from question_page import build, stamp
+from question_page import NOBODY, build, mark_of, stamp
 
 IDS = [q["id"] for q in GOOD]
 
@@ -46,6 +46,18 @@ def test_changing_the_question_or_its_rule_undoes_the_check():
     assert why_not_lock(draft, CLAUSES, HELD, counts=COUNTS) == ["not checked by the owner: ['fact-01']"]
 
 
+def test_an_answer_only_the_judge_checked_counts_until_it_changes_or_the_owner_is_asked():
+    draft = copy.deepcopy(GOOD)
+    judged = {"owner_checks": ["fact-01"], "passed": {q["id"]: mark_of(q, CLAUSES) for q in draft}}
+    left = "not checked by the owner: ['fact-01']"
+    assert why_not_lock(draft, CLAUSES, HELD, judged, counts=COUNTS) == [left]
+    page = build(draft, CLAUSES, judged)
+    assert "reading day" in page and "camel" not in page
+    draft[2]["answers"] = ["Camels are not mentioned."]
+    assert why_not_lock(draft, CLAUSES, HELD, judged, counts=COUNTS) == [
+        "not checked by the owner: ['fact-01', 'not_covered-01']"]
+
+
 def test_marks_that_do_not_fit_are_refused():
     draft = copy.deepcopy(GOOD)
     old = saved(draft)
@@ -72,6 +84,7 @@ def test_whole_run_from_saved_marks_to_a_locked_test(tmp_path, monkeypatch):
     marks.write_text(json.dumps(saved(GOOD)), encoding="utf-8")
     monkeypatch.setattr(lock_questions, "PRIVATE", tmp_path)
     monkeypatch.setattr(lock_questions, "ROOT", tmp_path)
+    monkeypatch.setattr(lock_questions, "read_judged", lambda: NOBODY)
     monkeypatch.setattr(lock_questions, "LOCK", lock)
     monkeypatch.setattr(lock_questions, "checksums", lambda folder=tmp_path: checksums(folder))
     monkeypatch.setattr(lock_questions, "verify", lambda: verify(lock, tmp_path))

@@ -6,7 +6,7 @@ ATBU staff rules chatbot: fine-tune a small model (Qwen3.5-2B) to explain univer
 and measure what the fine-tuning adds. Plan, locked decisions, release bar: `docs/PLAN.md`.
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 3 finished (owner checked 89 tables and a random 40 clauses, no mistakes). Now in stage 4: 150 test questions drafted, waiting for the owner's check, not locked.** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
+**Current stage: 3 finished (owner checked 89 tables and a random 40 clauses, no mistakes). Now in stage 4: 150 test questions drafted, checked by an AI judge, waiting for the owner's check of 35, not locked. The Registry is not being asked (owner, 2026-12-26).** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
 as in force and permission is pending, so work on them stays on this laptop. Never use the two drafts as rules.
 
 ## Rules that must not break
@@ -67,7 +67,15 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - Editing any question changes the page's stamp and hides the owner's marks. Do not edit while they are checking.
 - `src/lock_questions.py question_checks.json` records the marks; `--lock` freezes the test. A mark holds only for the exact
   wording of the question, answer and clauses. Edit `test_questions.jsonl` directly: rebuilding it loses the marks.
+- `judged.json` lists what the AI judge passed and which 35 the owner checks. Rules for a failed sample: `docs/PLAN.md`, Changes.
 - Once locked, do not open the file again until the final run, which must call `lock_questions.verify()` first.
+
+## Training (`notebooks/`, Colab only)
+
+- `prove_setup.ipynb` holds invented rules only. It must reach 20 of 20 before any ATBU training.
+- Load with `use_exact_model_name=True`, or Unsloth swaps the repository and ignores the pinned revision.
+- Take bf16 or fp16 from the loaded model's own weights. The free T4 has no bf16.
+- Build prompts with `enable_thinking=False`; the training text must equal prompt + answer exactly.
 
 ## Trial
 

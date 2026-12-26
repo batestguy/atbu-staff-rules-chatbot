@@ -4,6 +4,7 @@
 
 Stops if src/check_questions.py finds a problem, so the owner never checks a draft with a known mistake.
 Leaves out questions whose present wording the owner has already checked (src/lock_questions.py records that).
+Also leaves out those the AI judge passed and the owner was not asked to check (eval/private/judged.json).
 """
 import hashlib
 import html
@@ -31,7 +32,7 @@ mark{background:#ffe08a;color:#111;font-weight:600}fieldset{border:0;padding:0;m
 input[type=text]{font:inherit;width:95%}:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}
 @media(max-width:800px){.q{grid-template-columns:1fr}header{position:static}}
 </style></head><body><header><h1>Is each answer right, going by the rule beside it?</h1>
-<label>Show <select id="show">__OPTIONS__<option value="open">Not marked yet</option></select></label>
+<label>Show <select id="show">__OPTIONS__<option value="open" selected>Not marked yet</option></select></label>
 <button id="save">Save my checks</button> <span id="count" role="status"></span></header>
 <main id="main"></main><script>
 const ALL=__DATA__,KEY="atbu-questions-__STAMP__",marks=JSON.parse(localStorage.getItem(KEY)||"{}"),
@@ -96,8 +97,25 @@ def rule(q, clauses):
     return "".join(out)
 
 
-def build(questions, clauses):
-    left = [q for q in questions if not is_checked(q, clauses)]
+NOBODY = {"owner_checks": [], "passed": {}}      # no AI judge: the owner checks everything
+
+
+def judge_only(q, clauses, judged):
+    """The AI judge passed this exact wording and the owner was not asked to check it too."""
+    return q["id"] not in judged["owner_checks"] and judged["passed"].get(q["id"]) == mark_of(q, clauses)
+
+
+def read_judged():
+    path = PRIVATE / "judged.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else NOBODY
+
+
+def to_check(questions, clauses, judged):
+    return [q for q in questions if not is_checked(q, clauses) and not judge_only(q, clauses, judged)]
+
+
+def build(questions, clauses, judged=NOBODY):
+    left = to_check(questions, clauses, judged)
     who = {"senior": "senior staff", "junior": "junior staff", "both": "all staff"}
     shown = [{"id": q["id"], "type": q["type"], "title": f"{TITLES[q['type']]} {q['id'][-2:]} ({who[q['staff_group']]})",
               "talk": "".join(f"<p><strong>Staff:</strong> {html.escape(a)}</p><p class='a'><strong>Answer:</strong> {html.escape(b)}</p>"
@@ -115,8 +133,8 @@ def main():
     if found:
         sys.exit("\n".join(found))
     out = PRIVATE / "questions.html"
-    out.write_text(build(questions, clauses), encoding="utf-8", newline="\n")
-    print(f"{out}: {sum(not is_checked(q, clauses) for q in questions)} questions to check")
+    out.write_text(build(questions, clauses, read_judged()), encoding="utf-8", newline="\n")
+    print(f"{out}: {len(to_check(questions, clauses, read_judged()))} questions to check")
 
 
 if __name__ == "__main__":

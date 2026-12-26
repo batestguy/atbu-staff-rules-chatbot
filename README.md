@@ -3,7 +3,7 @@
 A small language model, fine-tuned to explain Abubakar Tafawa Balewa University's staff
 Conditions of Service and policies, with the exact clause shown beside every explanation.
 
-**Status (2026-12-26): Stage 3, clauses. The two staff rules are split into 800 clauses; the owner compared the tables and a random 40 other clauses with the PDF and found no mistakes. The 150 test questions are drafted but not yet checked, and are kept private. Permission not yet given. Nothing trained, nothing released.**
+**Status (2026-12-26): Stage 3, clauses. The two staff rules are split into 800 clauses; the owner compared the tables and a random 40 other clauses with the PDF and found no mistakes. The 150 test questions are drafted and checked by an AI judge; the owner still has to check 35 of them. They are kept private. Permission not yet given. Nothing trained, nothing released.**
 Next steps: [docs/HANDOFF.md](docs/HANDOFF.md).
 This repository contains no ATBU text. The only thing online is a speed trial of the untrained models:
 <https://huggingface.co/spaces/JBZABC/small-model-speed-trial>

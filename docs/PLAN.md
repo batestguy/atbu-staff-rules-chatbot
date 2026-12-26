@@ -11,7 +11,7 @@ Approved 2026-12-26. Change a locked item only by adding a dated note under "Cha
 | Model | Qwen3.5-2B (Apache 2.0). Backup for weak phones: Qwen3.5-0.8B |
 | Delivery | Web page and offline Android app, both from the start |
 | Training | Google Colab only |
-| Answer checking | The project owner alone |
+| Answer checking | ~~The project owner alone~~ An AI judge checks all 150; the owner checks 35 (see Changes) |
 | Assumed | $0 budget, English only, no fixed deadline |
 
 ## Stages
@@ -67,3 +67,6 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
 - 2026-12-26: The letter to the Registry now also asks for the salary figures cut off in the junior rules (pages 71 and 72) and the salary tables now in use. Current state is kept in `docs/HANDOFF.md`.
 - 2026-12-26: The owner checked numbers against the PDF: 91 tables (2 cut off at the page edge, so not confirmed) and a random 40 of the 354 ordinary clauses that hold numbers. No mistakes found. This replaces "checks every number" in stage 3; the other 314 rest on the sample and on the second program's reading.
 - 2026-12-26: The 150 test questions were drafted from the two staff rules (counts as planned; 98 of the 800 clauses are kept out of training). They stay on the laptop. The owner has not checked them and they are not locked. The letter to the Registry now also asks about three places where the rules disagree with themselves and about misprints in the senior salary tables.
+- 2026-12-26: **Who checks the test answers.** At the owner's decision an AI judge (a different model from the drafter, same maker) checked all 150. It caught 36 of 36 planted mistakes. The owner checks 35: 15 that were corrected or flagged and 20 drawn at random from the other 135. If any of those 20 turns out wrong, the owner checks 40 more; if any of those is wrong too, all the rest. With 20 of 20 right, up to 14% of the 135 could still be wrong (95% limit). Published results must say who checked what.
+- 2026-12-26: **The Registry is not being asked.** The owner decided not to send the letter. Training does not wait for it. The documents stay marked `unconfirmed` and `pending`, so every answer must still give the version of the rules and say it is not official. Making ATBU text or a model trained on it public needs the owner's explicit order at that time; the release bar's "written permission on file" has not been changed.
+- 2026-12-26: The owner chose to keep this repository and the speed trial page public.
