@@ -1,0 +1,16 @@
+{
+ "locked_on": "2026-12-26",
+ "sha256": {
+  "test_questions.jsonl": "515c4528e3e59e5c6923b04e7f24cb8e0cab4ef27fe39439846e3e33eed97bf2",
+  "held_out.txt": "20b16c1e1c5d99bf919adac376e226bad8f15a5006e29715752dff9a62198972"
+ },
+ "checked_by_owner": 35,
+ "checked_by_ai_judge_only": 115,
+ "questions": {
+  "fact": 50,
+  "held_out": 30,
+  "situation": 30,
+  "not_covered": 30,
+  "follow_up": 10
+ }
+}

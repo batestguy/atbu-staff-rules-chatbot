@@ -10,7 +10,7 @@ This file is public: no ATBU text, no personal details.
 | 1. Set up | Done, except the phone trial, which has not been run |
 | 2. Documents | Ten PDFs collected from the ATBU website. **Permission not given; none confirmed as in force.** The owner decided not to ask the Registry; the drafted letter is not being sent |
 | 3. Clauses | The two staff rules are split into clauses. The owner compared all 91 tables with the PDF number by number (confirmed 2026-12-26) and found no mistakes; 2 of them stay unchecked because the page is cut off. All 40 randomly chosen ordinary clauses also matched. **The number check is finished**: the other 314 clauses with numbers were not looked at, and up to 24 of the 354 could still hold a mistake (95% limit from the sample) |
-| 4. Questions | The 150 test questions are drafted, on the laptop only. An AI judge has checked them and 14 were corrected. **The owner has not checked them and they are not locked.** No training example written |
+| 4. Questions | **The 150 test questions were locked on 2026-12-26** (`eval/test_lock.json`; the questions are on the laptop only). An AI judge checked all 150, the owner 35, including a random 20 with none wrong. No training example written yet |
 | 5. Train | Nothing trained. Notebook that proves the setup on 20 invented examples is written, **not yet run on Colab** |
 | 6 to 8 | Not started |
 
@@ -19,21 +19,16 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-1. Run `notebooks/prove_setup.ipynb` on Colab (invented rules, no ATBU text) and give back `prove_setup_result.json`.
-2. Check the 35 answers in `eval/private/questions.html` and press "Save my checks". Refresh the page first: since
-   2026-12-26 it also shows the wording a list item depends on (60 questions). Earlier marks are kept.
-3. Run the phone trial (`trial/README.md`) and report the phone's exact model and memory.
+1. Run the phone trial (`trial/README.md`) and report the phone's exact model and memory.
 
 ## Next work, in order
 
 1. Do not rerun `src/clauses.py` without need: it clears the checks. To put them back, run
    `src/merge_checks.py data/processed/my_checks.json`; it refuses if any wording changed.
 2. Record the phone result in `docs/` and settle the model size using the limits in `trial/README.md`.
-3. When `question_checks.json` arrives: run `src/lock_questions.py question_checks.json` (it lists what the owner marked),
-   fix those in `eval/private/test_questions.jsonl`, run `src/question_page.py` (the page then shows only what is still
-   to be checked), repeat, then `src/lock_questions.py --lock` and commit `eval/test_lock.json` (checksums only).
-   **No training example before that.** Clauses in `eval/private/held_out.txt` never go into training.
-4. After the lock: draft the training examples, then the two training notebooks, reusing `encode()` from `prove_setup.ipynb`.
+3. Colab runs go through `notebooks/run_on_colab.sh <notebook>` from WSL. It copies every save to `runs/` as it is made. After an
+   interruption, run the same command again. Stop the machine with `colab stop` when finished.
+4. Draft the training examples, then the two training notebooks, reusing `encode()` from `prove_setup.ipynb`.
    The 20-example proof must reach 20 of 20 first.
 5. Before anything with ATBU text goes public, ask the owner: the Registry is not being asked (decision of 2026-12-26 in `docs/PLAN.md`).
 
@@ -50,6 +45,7 @@ Splitting the other documents has not been scheduled. Four are scans and need te
 | AI judge on the 150 drafted answers, 2026-12-26 (Sonnet 5.6, three fresh runs, not told who wrote them) | Caught all 28 planted mistakes. Of the 150 real answers: 136 right, 3 wrong, 11 unsure. At the owner's request 14 were corrected (13 of those flagged, plus one from a side note; the other flagged one agrees with the rule and was left). A fresh run caught 8 of 8 new planted mistakes, passed 12 of the 14 and was unsure of 2 (held_out-28, not_covered-14). Those two were reworded twice; the last wording was checked against the rules by the drafter only. Same model family as the drafter, so not an independent audit. Records in `eval/private/judge_2026-12-26/` |
 | Every word kept once, both staff rules | Yes (`src/clauses.py` stops if not) |
 | Second program reads the same letters | All 213 pages but 3: senior 115, junior 71 and 72, where text runs past the page edge |
+| A second AI judge on the owner's 35, 2026-12-26 | Caught 10 of 10 planted mistakes; passed all 35, as the owner did |
 | Trial script on the laptop | Both sizes ran ([figures](trial_laptop_2026-12-26.md)). Not a phone result |
 | Trial on the web host | Both sizes ran both ways ([figures](trial_web_2026-12-26.md)) |
 
