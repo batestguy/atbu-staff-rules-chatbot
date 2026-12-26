@@ -50,6 +50,7 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
 |---|---|
 | 2B Q4_K_M is 1,280,835,840 bytes; 0.8B is 532,517,120 bytes; both Apache 2.0 | Hugging Face API, `unsloth/Qwen3.5-2B-GGUF` and `-0.8B-GGUF`; revisions pinned in `trial/run_trial.sh` |
 | 4-bit training not recommended; needs transformers v5; 16-bit LoRA uses about 5 GB (2B) or 3 GB (0.8B), vendor's figures | <https://unsloth.ai/docs/models/qwen3.5/fine-tune> |
+| The compact file runs on the free web host without its GPU | `docs/trial_web_2026-12-26.md` |
 | Visitors get 2 minutes of GPU a day signed out, 5 with a free account | <https://huggingface.co/docs/hub/spaces-zerogpu> |
 
 ## Not confirmed

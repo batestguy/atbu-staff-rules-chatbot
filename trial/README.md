@@ -19,20 +19,24 @@ matching clauses only.
 ## On the phone (Android, 64-bit; about 2.5 GB free space)
 
 1. Install **Termux** from F-Droid (<https://f-droid.org/packages/com.termux/>).
-2. Copy this `trial` folder to the phone's **Download** folder by USB cable.
-3. On Wi-Fi, open Termux and type these lines one at a time. Say yes when it asks for storage access.
+2. On Wi-Fi, open Termux and type these lines one at a time.
 
    ```sh
-   pkg update && pkg install llama-cpp curl
-   termux-setup-storage
-   cp -r ~/storage/downloads/trial ~/trial
-   sh ~/trial/run_trial.sh
+   pkg update && pkg install llama-cpp curl git
+   git clone https://github.com/batestguy/atbu-staff-rules-chatbot
+   sh atbu-staff-rules-chatbot/trial/run_trial.sh
    ```
 
    The first run downloads about 1.8 GB.
-4. Close other apps, turn on **airplane mode**, and run the last line again. This is the run that counts.
-5. Copy the results back: `cp -r ~/trial/results ~/storage/downloads/trial-results`, then move that
-   folder to `trial/results/` on the laptop.
+3. Close other apps, turn on **airplane mode**, and run the last line again. This is the run that counts.
+4. Copy the results out, saying yes when it asks for storage access:
+
+   ```sh
+   termux-setup-storage
+   cp -r atbu-staff-rules-chatbot/trial/results ~/storage/downloads/trial-results
+   ```
+
+   Then move that folder to `trial/results/` on the laptop.
 
 If Android closes Termux during the 2B test, that is a result: write it down.
 
@@ -53,12 +57,11 @@ From the [ZeroGPU page](https://huggingface.co/docs/hub/spaces-zerogpu), read 20
 - Daily GPU time per visitor: **2 minutes** if not signed in, 5 minutes with a free account.
 - The page does not mention llama.cpp, the engine that runs the compact phone file. So the trial
   runs the compact file on the Space's ordinary processor and the full-size model on the GPU.
-  The result decides which one the real web page uses.
+  Result: the compact file worked and was faster ([figures](../docs/trial_web_2026-12-26.md)).
 
 ## Tested so far (2026-12-26)
 
 - The phone script ran both models from start to finish on the laptop: [figures](../docs/trial_laptop_2026-12-26.md).
   It has **not** been run on a phone yet.
-- The web page ran locally with the 0.8B model: the compact file fully, the full-size model with two
-  very short answers and no GPU. It has **not** been put online, and the 2B model has not been tried in it.
+- The web page is online and ran both models both ways: [figures](../docs/trial_web_2026-12-26.md).
 - 2B peaked at about 2 GB of memory, so under the "half the memory" limit a phone needs more than 4 GB.

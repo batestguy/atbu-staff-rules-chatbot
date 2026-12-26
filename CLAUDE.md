@@ -48,7 +48,8 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - `trial/run_trial.sh` runs in Termux: keep it plain `sh` with `curl`, no Python or jq.
 - `trial/README.md` holds the pass limits; `trial/summarise.py` applies them. Keep the two in step.
 - Model revisions and checksums are pinned in `run_trial.sh` and `space/app.py`. Update both together.
-- `trial/space/deploy.py --yes` uploads to the internet. Run it only when the owner asks.
+- `trial/space/deploy.py --yes` updates the **public** Space. Run it only when the owner asks.
+- The GitHub repository is **public**. `docs/registry_letter.docx` stays out of it.
 
 ## Reuse from `D:\NGORAG` (read-only from here)
 
@@ -60,4 +61,7 @@ tuned to the Constitution and the Disability Act, so adapt it to ATBU's layout; 
 
 - Qwen3.5 needs `transformers` v5. Do not train it in 4-bit. Thinking mode stays off (`enable_thinking: false`).
 - A signed-out web visitor gets 2 minutes of ZeroGPU time a day.
-- The ZeroGPU docs do not mention llama.cpp, so "same file on web and phone" is unproven until the trial.
+- The compact file runs on the ZeroGPU Space's processor, faster than the full-size model on its GPU, and
+  uses no GPU time (`docs/trial_web_2026-12-26.md`). Always pass `-t`: the default thread count nearly froze it.
+- The same file can give different answers on different processors. Test on each device type.
+- Test phone: Tecno Spark 10 (memory size not confirmed by the owner).

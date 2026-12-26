@@ -99,12 +99,24 @@ def engine_path():
     return str(server)
 
 
+def cpu_limit():
+    """Processors this Space may use. The machine is shared, so os.cpu_count() can be far too high."""
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()
+        if quota != "max":
+            return max(1, int(quota) // int(period))
+    except (OSError, ValueError):
+        pass
+    return min(os.cpu_count() or 4, 8)
+
+
 def compact_all(size):
     """Same questions, compact phone file, CPU only."""
     model = hf_hub_download(f"unsloth/Qwen3.5-{size}-GGUF", f"Qwen3.5-{size}-Q4_K_M.gguf",
                             revision=COMPACT_REVISION[size])
     base = f"http://127.0.0.1:{PORT}"
-    server = subprocess.Popen([engine_path(), "-m", model, "-c", "4096", "-np", "1", "--host", "127.0.0.1",
+    server = subprocess.Popen([engine_path(), "-m", model, "-c", "4096", "-np", "1",
+                               "-t", str(cpu_limit()), "--host", "127.0.0.1",
                                "--port", str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(180):
@@ -138,6 +150,8 @@ def run_trial(size, way):
     except Exception as err:
         raise gr.Error(f"The trial failed: {err}")
     note = f"{size}, {way}: {time.perf_counter() - start:.1f} seconds in all, including any queue and loading."
+    if way != "GPU, full size":
+        note += f" Threads: {cpu_limit()} of {os.cpu_count()} processors."
     return note, [[n, round(f, 2), round(s, 1), a] for n, a, f, s in rows]
 
 
