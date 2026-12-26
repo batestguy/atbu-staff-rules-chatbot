@@ -24,7 +24,7 @@ def pick(records, n=SAMPLE):
     """A random n, in the form the question page expects."""
     out = []
     for i, r in enumerate(random.Random(SEED).sample(records, n), 1):
-        searched = sorted((w for w in rare(" ".join(r["questions"])) if len(w) > 3), key=len, reverse=True)[:3]
+        searched = sorted((w for w in rare(" ".join(r["questions"])) if len(w) > 3), key=lambda w: (-len(w), w))[:3]
         out.append({**r, "id": f"ex-{i:03d}", "type": r["kind"], "checked_by_owner": False, "searched": searched or ["zzz"]})
     return out
 
@@ -35,8 +35,15 @@ def page(chosen, clauses):
     return text.replace("Check the test questions", "Check 100 training examples").replace("question_checks.json", "example_checks.json")
 
 
-def verdict(chosen, saved):
-    if saved["stamp"] != question_page.stamp(chosen):
+def shown(text):
+    """The examples as they stand on a finished page: id, title and wording. The rule beside them is cut to fit."""
+    start = text.index("const ALL=") + len("const ALL=")
+    return [(q["id"], q["title"], q["talk"]) for q in json.JSONDecoder().raw_decode(text[start:])[0]]
+
+
+def verdict(chosen, saved, marked_page, clauses):
+    """Marks count only if they were made on this page and it shows, word for word, the examples in the training set."""
+    if saved["stamp"] not in marked_page or shown(marked_page) != shown(page(chosen, clauses)):
         raise ValueError("these marks belong to another sample")
     marks = {q["id"]: saved["marks"].get(q["id"], {}) for q in chosen}
     wrong = [i for i, m in marks.items() if m.get("result") == "wrong"]
@@ -52,8 +59,10 @@ def main():
         print(OUT / "sample.html")
         return
     saved = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    wrong, left, result = verdict(chosen, saved)
+    wrong, left, result = verdict(chosen, saved, (OUT / "sample.html").read_text(encoding="utf-8"), clauses)
     print(f"{len(wrong)} wrong, {len(left)} not marked: {result}")
+    if left:
+        print("not marked:", ", ".join(left))
     for q in chosen:
         if q["id"] in wrong:
             print(q["id"], q["questions"], q["answers"], saved["marks"][q["id"]].get("note", ""))

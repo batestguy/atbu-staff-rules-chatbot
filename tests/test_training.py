@@ -71,8 +71,15 @@ def test_the_owner_sees_a_random_sample_and_more_than_five_wrong_fails():
     assert "example_checks.json" in text and "Check 100 training examples" in text and text.count('"talk"') == 8
     marks = {q["id"]: {"result": "wrong" if n < 5 else "right"} for n, q in enumerate(chosen)}
     saved = {"stamp": stamp(chosen), "marks": marks}
-    assert sample_page.verdict(chosen, saved)[2] == "passed"
+    result = lambda some=chosen: sample_page.verdict(some, saved, text, RULES)
+    assert result()[2] == "passed"
     marks[chosen[5]["id"]]["result"] = "wrong"
-    assert sample_page.verdict(chosen, saved)[2].startswith("failed")
+    assert result()[2].startswith("failed")
     del marks[chosen[6]["id"]]
-    assert sample_page.verdict(chosen, saved)[2] == "not finished"
+    assert result()[1:] == ([chosen[6]["id"]], "not finished")
+    changed = [{**chosen[0], "answers": ["No."]}] + chosen[1:]
+    with pytest.raises(ValueError):
+        result(changed)
+    saved["stamp"] = "another page"
+    with pytest.raises(ValueError):
+        result()
