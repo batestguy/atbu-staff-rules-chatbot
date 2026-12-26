@@ -10,7 +10,7 @@ This file is public: no ATBU text, no personal details.
 | 1. Set up | Done, except the phone trial, which has not been run |
 | 2. Documents | Ten PDFs collected from the ATBU website. **Permission not given; none confirmed as in force.** The owner decided not to ask the Registry; the drafted letter is not being sent |
 | 3. Clauses | The two staff rules are split into clauses. The owner compared all 91 tables with the PDF number by number (confirmed 2026-12-26) and found no mistakes; 2 of them stay unchecked because the page is cut off. All 40 randomly chosen ordinary clauses also matched. **The number check is finished**: the other 314 clauses with numbers were not looked at, and up to 24 of the 354 could still hold a mistake (95% limit from the sample) |
-| 4. Questions | **The 150 test questions were locked on 2026-12-26** (`eval/test_lock.json`; the questions are on the laptop only). An AI judge checked all 150, the owner 35, including a random 20 with none wrong. **1,852 training examples drafted by AI, 1,777 kept.** The owner checked a random 100: 97 right, 0 wrong, 3 marks not saved, so it passes (limit 5 wrong) |
+| 4. Questions | **The 150 test questions were locked on 2026-12-26** (`eval/test_lock.json`; the questions are on the laptop only). An AI judge checked all 150, the owner 35, including a random 20 with none wrong. **1,852 training examples drafted by AI, 1,777 kept.** The owner checked a random 100: all right (97 marked on the page, 3 confirmed in chat), so it passes (limit 5 wrong) |
 | 5. Train | The setup is proven: 20 of 20 invented examples word for word on a free T4, also in the compact version (0 of 20 before). First Memory run done (2B, seed 3407, 8 passes): weak, see below. Reader is running, then Memory with 3 passes |
 | 6 to 8 | Not started |
 
@@ -19,8 +19,7 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-1. Say whether training examples 69, 70 and 71 of the 100 are right (their marks were not saved).
-2. Run the phone trial (`trial/README.md`) and report the phone's exact model and memory.
+1. Run the phone trial (`trial/README.md`) and report the phone's exact model and memory.
 
 ## Next work, in order
 
