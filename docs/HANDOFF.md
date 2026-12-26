@@ -20,12 +20,17 @@ untrained models with invented rules. Neither holds ATBU text.
 ## Waiting on the project owner
 
 1. Run the phone trial (`trial/README.md`) and report the phone's exact model and memory.
+2. **Undecided: whether to keep the rule that nothing goes public without ATBU's written permission.** The owner pointed out on
+   2026-12-26 that the PDFs are already free to download from ATBU's website, so they are not secret. Still open: free to download may
+   not mean free to republish, and wrong answers or outdated rules could harm staff. Claude suggested linking to ATBU's own PDFs and
+   releasing only after the final test is passed. **The owner has not changed the rule, so it stands.** Ask again before any release.
 
 ## Start here next time
 
-Paused by the owner on 2026-12-26 at about 13:45.
+Paused by the owner on 2026-12-26 at 13:47.
 
-1. **A run was still going at the pause:** `memory-2B-3407-epochs3` (Memory, 3 passes instead of 8), started 13:38. It is finished if
+1. **A run was still going at the pause:** `memory-2B-3407-epochs3` (Memory, 3 passes instead of 8), started 13:38. At 13:47 it was
+   still installing on Colab (part 01 of 00 to 04); no training step done and nothing saved yet. It is finished if
    `runs/memory-2B-3407-epochs3/practice_answers.json` exists. If not, run in WSL, from the project folder:
    `bash notebooks/run_on_colab.sh train memory-2B-3407-epochs3`. It goes on from the last save, or starts again if there is none.
    Then see that no machine is left on: `colab sessions`, and `colab stop -s <name>`.
