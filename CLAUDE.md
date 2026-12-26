@@ -6,7 +6,7 @@ ATBU staff rules chatbot: fine-tune a small model (Qwen3.5-2B) to explain univer
 and measure what the fine-tuning adds. Plan, locked decisions, release bar: `docs/PLAN.md`.
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 3 finished (owner checked 89 tables and a random 40 clauses, no mistakes). Now in stage 4: the 150 test questions are locked (`eval/test_lock.json`); training examples are drafted and the first training runs are on Colab. The Registry is not being asked (owner, 2026-12-26).** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
+**Current stage: 3 finished (owner checked 89 tables and a random 40 clauses, no mistakes). Stage 4 finished: the 150 test questions are locked (`eval/test_lock.json`); the training examples passed the owner's check. Now in stage 5: first Memory (weak) and Reader (strong) runs are done; start from "Start here next time" in the handoff. The Registry is not being asked (owner, 2026-12-26).** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
 as in force and permission is pending, so work on them stays on this laptop. Never use the two drafts as rules.
 
 ## Rules that must not break
