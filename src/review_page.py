@@ -8,12 +8,14 @@ It contains ATBU text, so it stays on this laptop.
 import hashlib
 import html
 import json
+import random
 import re
 from pathlib import Path
 
 import pymupdf
 
 OUT = Path(__file__).resolve().parent.parent / "data" / "processed"
+SAMPLE = 40
 WORDS = ("one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty sixty "
          "seventy eighty ninety hundred thousand million half third quarter twice first second").split()
 MONTHS = "January February March April May June July August September October November December".split()
@@ -34,14 +36,16 @@ mark{background:#ffe08a;color:#111;font-weight:600}label{margin-right:1rem}input
 :focus-visible{outline:3px solid #0b57d0;outline-offset:2px}@media(max-width:800px){.pair{grid-template-columns:1fr}}
 </style></head><body><header><h1>Check the numbers against the PDF page</h1>
 <label>Show <select id="show"><option value="table">Tables first (most likely to have mistakes)</option>
-<option value="clause">Ordinary clauses with numbers</option></select></label>
+<option value="sample">Random __SAMPLE__ ordinary clauses</option><option value="clause">All ordinary clauses with numbers</option></select></label>
 <button id="save">Save my checks</button> <span id="count" role="status"></span></header>
 <main id="main"></main><script>
 const PAGES=__DATA__,KEY="atbu-review-__STAMP__",marks=JSON.parse(localStorage.getItem(KEY)||"{}"),
 main=document.getElementById("main"),show=document.getElementById("show");
-function count(){const all=PAGES.flatMap(p=>p.clauses).filter(c=>c.kind===show.value);
+const wanted=c=>show.value==="sample"?c.sample:c.kind===show.value;
+if(PAGES.flatMap(p=>p.clauses).every(c=>c.kind!=="table"||(marks[c.id]&&marks[c.id].result)))show.value="sample";
+function count(){const all=PAGES.flatMap(p=>p.clauses).filter(wanted);
 document.getElementById("count").textContent=all.filter(c=>marks[c.id]&&marks[c.id].result).length+" of "+all.length+" checked";}
-function draw(){main.innerHTML="";for(const p of PAGES){const list=p.clauses.filter(c=>c.kind===show.value);if(!list.length)continue;
+function draw(){main.innerHTML="";for(const p of PAGES){const list=p.clauses.filter(wanted);if(!list.length)continue;
 const d=document.createElement("section");d.className="pair";
 d.innerHTML=`<h2>${p.name}, page ${p.page}</h2><img loading="lazy" src="${p.image}" alt="Page ${p.page} of the ${p.name} PDF"><div>`+
 list.map(c=>{const m=marks[c.id]||{};return `<div class="c ${c.kind==="table"?"t":""}"><h3>${c.label}</h3><pre ${c.kind==="table"?'tabindex="0" role="region" aria-label="Table text"':""}>${c.html}</pre>`+
@@ -63,9 +67,14 @@ def highlight(text):
     return "".join(out) + html.escape(text[last:])
 
 
+def stamp(records):
+    """Changes when any clause changes, but not when one is marked as checked. The browser files marks under it."""
+    plain = "".join(json.dumps({**r, "checked_by_person": False}, ensure_ascii=False) + "\n" for r in records)
+    return hashlib.sha256(plain.encode("utf-8")).hexdigest()[:12]
+
+
 def main():
-    raw = (OUT / "clauses.jsonl").read_bytes()
-    records = [json.loads(line) for line in raw.decode("utf-8").splitlines()]
+    records = [json.loads(line) for line in (OUT / "clauses.jsonl").read_text(encoding="utf-8").splitlines()]
     (OUT / "pages").mkdir(exist_ok=True)
     pages = {}
     for r in records:
@@ -81,12 +90,16 @@ def main():
             label += " <em>Some text runs off the printed page, so the picture cannot show it. Ask the Registry.</em>"
         page["clauses"].append({"id": html.escape(r["id"], quote=True), "kind": r["kind"], "label": label,
                                 "html": highlight(r["text"])})
+    ordinary = [c for p in pages.values() for c in p["clauses"] if c["kind"] == "clause"]
+    sample = random.Random(1).sample(ordinary, min(SAMPLE, len(ordinary)))      # fixed, so a rerun picks the same ones
+    for c in sample:
+        c["sample"] = True
     for doc_id in {k[0] for k in pages}:
         with pymupdf.open(OUT.parent / "raw" / f"{doc_id}.pdf") as pdf:
             for _, n in (k for k in pages if k[0] == doc_id):
                 pdf[n - 1].get_pixmap(dpi=100).save(OUT / "pages" / f"{doc_id}-{n}.png")
     data = json.dumps(list(pages.values()), ensure_ascii=False).replace("</", "<\\/")
-    page = PAGE.replace("__STAMP__", hashlib.sha256(raw).hexdigest()[:12]).replace("__DATA__", data)
+    page = PAGE.replace("__STAMP__", stamp(records)).replace("__SAMPLE__", str(len(sample))).replace("__DATA__", data)
     (OUT / "review.html").write_text(page, encoding="utf-8", newline="\n")
     kinds = [c["kind"] for p in pages.values() for c in p["clauses"]]
     print(f"{OUT / 'review.html'}: {len(pages)} pages, {kinds.count('table')} tables, {kinds.count('clause')} clauses")

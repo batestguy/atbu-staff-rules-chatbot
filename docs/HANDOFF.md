@@ -9,7 +9,7 @@ This file is public: no ATBU text, no personal details.
 |---|---|
 | 1. Set up | Done, except the phone trial, which has not been run |
 | 2. Documents | Ten PDFs collected from the ATBU website. **Permission not given; none confirmed as in force.** Letter to the Registry drafted, not recorded as sent |
-| 3. Clauses | The two staff rules are split into clauses. **No clause has been checked by a person** (0 of 800) |
+| 3. Clauses | The two staff rules are split into clauses. The owner compared all 91 tables with the PDF number by number (confirmed 2026-12-26) and found no mistakes; 2 of them stay unchecked because the page is cut off. **No ordinary clause has been checked yet** |
 | 4 to 8 | Not started. No question written, nothing trained |
 
 Online: this repository, and a [speed trial](https://huggingface.co/spaces/JBZABC/small-model-speed-trial) of the
@@ -18,14 +18,14 @@ untrained models with invented rules. Neither holds ATBU text.
 ## Waiting on the project owner
 
 1. Fill in, sign and send the letter to the Registry (`docs/registry_letter.docx`, on the laptop only).
-2. Check numbers against the PDF in `data/processed/review.html`: all 91 tables, then about 40 of the 354 ordinary
-   clauses that hold a number. If one of the 40 is wrong, check all 354. Press "Save my checks".
+2. Check the 40 randomly chosen ordinary clauses in `data/processed/review.html`. If one is wrong, check all 354 that
+   hold a number. Press "Save my checks".
 3. Run the phone trial (`trial/README.md`) and report the phone's exact model and memory.
 
 ## Next work, in order
 
-1. When `my_checks.json` arrives, write the step that copies its results into `clauses.jsonl`. **It does not exist yet.**
-   Do not rerun `src/clauses.py` or `src/review_page.py` while the owner is checking.
+1. When the next `my_checks.json` arrives, run `src/merge_checks.py` on it. It refuses marks made for older clauses.
+   Do not rerun `src/clauses.py` while the owner is checking: it clears the checks, and changed wording hides the marks.
 2. Fix any clause marked wrong, and add a test for the cause.
 3. Record the phone result in `docs/` and settle the model size using the limits in `trial/README.md`.
 4. Stage 4, once the owner asks: draft the 150 test questions, have the owner check them, and lock them
@@ -38,7 +38,7 @@ Splitting the other documents has not been scheduled. Four are scans and need te
 
 | Check | Result |
 |---|---|
-| `pytest`, 2026-12-26 | 17 passed |
+| `pytest`, 2026-12-26 | 20 passed |
 | Every word kept once, both staff rules | Yes (`src/clauses.py` stops if not) |
 | Second program reads the same letters | All 213 pages but 3: senior 115, junior 71 and 72, where text runs past the page edge |
 | Trial script on the laptop | Both sizes ran ([figures](trial_laptop_2026-12-26.md)). Not a phone result |

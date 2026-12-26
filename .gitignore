@@ -41,3 +41,6 @@ local.properties
 Thumbs.db
 .claude/settings.local.json
 .pytest_tmp/
+
+# The owner's marks from the checking page (may quote ATBU text in notes)
+my_checks*.json

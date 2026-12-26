@@ -43,6 +43,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 .venv\Scripts\python.exe trial\summarise.py trial\results\<run>  # trial table
 .venv\Scripts\python.exe src\clauses.py                                      # PDFs to clauses, with checks
 .venv\Scripts\python.exe src\review_page.py                                  # page for the number check
+.venv\Scripts\python.exe src\merge_checks.py my_checks.json                  # owner's marks into the clauses
 ```
 
 ## Clauses (`src/clauses.py`)
@@ -54,8 +55,8 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - Do not use `off_page` clauses (junior salary tables, pages 71-72) until the Registry confirms them.
 - `lead_in` holds the wording an item depends on. Give it to the model with the item. Skip `kind: heading`.
 - Labels are kept as printed, including the documents' own numbering slips (`data/processed/check.md`).
-- The owner's checks arrive as `my_checks.json` from `review.html`. The step that merges them is not written yet.
-  Do not rerun either script while the owner is checking.
+- The owner's checks arrive as `my_checks.json` from `review.html`. `src/merge_checks.py` copies them into
+  the clauses; the file is never in git. Do not rerun `src/clauses.py` while the owner is checking.
 - Tests use invented rules. Never paste ATBU text into code, tests or commit messages: the repo is public.
 
 ## Trial
