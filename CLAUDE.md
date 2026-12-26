@@ -6,7 +6,7 @@ ATBU staff rules chatbot: fine-tune a small model (Qwen3.5-2B) to explain univer
 and measure what the fine-tuning adds. Plan, locked decisions, release bar: `docs/PLAN.md`.
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 3 finished (owner checked 89 tables and a random 40 clauses, no mistakes). Stage 4 not started.** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
+**Current stage: 3 finished (owner checked 89 tables and a random 40 clauses, no mistakes). Now in stage 4: 150 test questions drafted, waiting for the owner's check, not locked.** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
 as in force and permission is pending, so work on them stays on this laptop. Never use the two drafts as rules.
 
 ## Rules that must not break
@@ -58,6 +58,13 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - The owner's checks arrive as `my_checks.json` from `review.html`. `src/merge_checks.py` copies them into
   the clauses; the file is never in git. Rerunning `src/clauses.py` clears the checks.
 - Tests use invented rules. Never paste ATBU text into code, tests or commit messages: the repo is public.
+
+## Test questions (`eval/private/`, never in git)
+
+- `src/check_questions.py` checks the draft; `src/question_page.py` makes the owner's checking page. Run both after any edit.
+- `held_out.txt` lists clauses that must never reach training, in both rule books, because most rules appear in both.
+- Editing any question changes the page's stamp and hides the owner's marks. Do not edit while they are checking.
+- Once locked, do not open the file again until the final run.
 
 ## Trial
 

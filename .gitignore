@@ -44,3 +44,7 @@ Thumbs.db
 
 # The owner's marks from the checking page (may quote ATBU text in notes)
 my_checks*.json
+
+# Test questions and answers: they hold ATBU wording, and a public test is no longer a test
+eval/private/
+question_checks*.json
