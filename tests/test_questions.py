@@ -60,6 +60,12 @@ def test_numbers_are_read_the_same_way_however_they_are_written():
     assert numbers("N50, 000.00 in six months") == numbers("N50,000 in 6 months") == {"50000", "6"}
 
 
+def test_page_shows_the_words_an_item_depends_on():
+    rules = copy.deepcopy(CLAUSES)
+    rules["s:1.A"]["lead_in"] = "For ferry crews only:"
+    assert "For ferry crews only:" in build(GOOD, rules) and "Comes under" not in build(GOOD, CLAUSES)
+
+
 def test_page_shows_the_rule_and_its_stamp_follows_the_wording():
     page = build(GOOD, CLAUSES)
     assert "a reading day of" in page and "Found nowhere" in page and stamp(GOOD) in page

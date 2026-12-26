@@ -19,7 +19,8 @@ untrained models with invented rules. Neither holds ATBU text.
 ## Waiting on the project owner
 
 1. Fill in, sign and send the letter to the Registry (`docs/registry_letter.docx`, on the laptop only).
-2. Check the 150 answers in `eval/private/questions.html` and press "Save my checks".
+2. Check the 150 answers in `eval/private/questions.html` and press "Save my checks". Refresh the page first: since
+   2026-12-26 it also shows the wording a list item depends on (60 questions). Earlier marks are kept.
 3. Run the phone trial (`trial/README.md`) and report the phone's exact model and memory.
 
 ## Next work, in order
@@ -27,8 +28,9 @@ untrained models with invented rules. Neither holds ATBU text.
 1. Do not rerun `src/clauses.py` without need: it clears the checks. To put them back, run
    `src/merge_checks.py data/processed/my_checks.json`; it refuses if any wording changed.
 2. Record the phone result in `docs/` and settle the model size using the limits in `trial/README.md`.
-3. When `question_checks.json` arrives: fix what the owner marked, have those checked again, then lock the test
-   (checksum recorded in git, the questions themselves not). The step that reads the marks is not written yet.
+3. When `question_checks.json` arrives: run `src/lock_questions.py question_checks.json` (it lists what the owner marked),
+   fix those in `eval/private/test_questions.jsonl`, run `src/question_page.py` (the page then shows only what is still
+   to be checked), repeat, then `src/lock_questions.py --lock` and commit `eval/test_lock.json` (checksums only).
    **No training example before that.** Clauses in `eval/private/held_out.txt` never go into training.
 4. When the Registry replies, record the permission and the version in force in `data/manifest.csv`.
 
@@ -38,7 +40,8 @@ Splitting the other documents has not been scheduled. Four are scans and need te
 
 | Check | Result |
 |---|---|
-| `pytest`, 2026-12-26 | 33 passed |
+| `pytest`, 2026-12-26 | 39 passed |
+| Reading the marks, on a copy of the 150 questions with made-up marks | Works; it refuses to lock while any question is unchecked |
 | `src/check_questions.py` | No problems: counts match the plan, every number in an answer is in its clause, no kept-out clause is used elsewhere |
 | Every word kept once, both staff rules | Yes (`src/clauses.py` stops if not) |
 | Second program reads the same letters | All 213 pages but 3: senior 115, junior 71 and 72, where text runs past the page edge |

@@ -3,6 +3,7 @@
     .venv\\Scripts\\python.exe src\\question_page.py
 
 Stops if src/check_questions.py finds a problem, so the owner never checks a draft with a known mistake.
+Leaves out questions whose present wording the owner has already checked (src/lock_questions.py records that).
 """
 import hashlib
 import html
@@ -56,6 +57,16 @@ def stamp(questions):
     return hashlib.sha256(plain.encode("utf-8")).hexdigest()[:12]
 
 
+def mark_of(q, clauses):
+    """What a mark is given to: this question, its answer and the clauses it rests on, word for word."""
+    seen = [{**q, "checked_by_owner": False}, [[clauses[i]["lead_in"], clauses[i]["text"]] for i in q["clauses"]]]
+    return hashlib.sha256(json.dumps(seen, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+
+def is_checked(q, clauses):
+    return q["checked_by_owner"] == mark_of(q, clauses)
+
+
 def flat(text):
     """Join the PDF's broken lines, but start a new line at each numbered item so long rules stay readable."""
     return re.sub(r" (?=\((?:[a-z]|[ivx]+|\d)\) )", "\n", re.sub(r"\s+", " ", text)).strip()
@@ -78,19 +89,22 @@ def rule(q, clauses):
     for i in q["clauses"]:
         c = clauses[i]
         text = c["text"] if c["kind"] == "table" else flat(c["text"])
-        out.append(f"<h3>{BOOK[c['staff_group']]}, {html.escape(c['section'])}, page {c['page_start']}</h3>"
+        # An item in a list means little without the words above it: who it is for, and when it applies.
+        above = f"<p><strong>Comes under:</strong> {highlight(flat(c['lead_in']))}</p>" if c["lead_in"] else ""
+        out.append(f"<h3>{BOOK[c['staff_group']]}, {html.escape(c['section'])}, page {c['page_start']}</h3>{above}"
                    f'<pre tabindex="0">{highlight(text)}</pre>')
     return "".join(out)
 
 
 def build(questions, clauses):
+    left = [q for q in questions if not is_checked(q, clauses)]
     who = {"senior": "senior staff", "junior": "junior staff", "both": "all staff"}
     shown = [{"id": q["id"], "type": q["type"], "title": f"{TITLES[q['type']]} {q['id'][-2:]} ({who[q['staff_group']]})",
               "talk": "".join(f"<p><strong>Staff:</strong> {html.escape(a)}</p><p class='a'><strong>Answer:</strong> {html.escape(b)}</p>"
                               for a, b in zip(q["questions"], q["answers"])),
-              "rule": rule(q, clauses)} for q in questions]
-    options = "".join(f'<option value="{t}">{name} ({sum(q["type"] == t for q in questions)})</option>'
-                      for t, name in TITLES.items())
+              "rule": rule(q, clauses)} for q in left]
+    options = "".join(f'<option value="{t}">{name} ({n})</option>'
+                      for t, name in TITLES.items() if (n := sum(q["type"] == t for q in left)))
     data = json.dumps(shown, ensure_ascii=False).replace("</", "<\\/")
     return PAGE.replace("__OPTIONS__", options).replace("__STAMP__", stamp(questions)).replace("__DATA__", data)
 
@@ -102,7 +116,7 @@ def main():
         sys.exit("\n".join(found))
     out = PRIVATE / "questions.html"
     out.write_text(build(questions, clauses), encoding="utf-8", newline="\n")
-    print(f"{out}: {len(questions)} questions")
+    print(f"{out}: {sum(not is_checked(q, clauses) for q in questions)} questions to check")
 
 
 if __name__ == "__main__":

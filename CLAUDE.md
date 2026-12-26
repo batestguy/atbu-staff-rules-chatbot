@@ -44,6 +44,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 .venv\Scripts\python.exe src\clauses.py                                      # PDFs to clauses, with checks
 .venv\Scripts\python.exe src\review_page.py                                  # page for the number check
 .venv\Scripts\python.exe src\merge_checks.py my_checks.json                  # owner's marks into the clauses
+.venv\Scripts\python.exe src\lock_questions.py question_checks.json          # owner's marks on the questions
 ```
 
 ## Clauses (`src/clauses.py`)
@@ -64,7 +65,9 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - `src/check_questions.py` checks the draft; `src/question_page.py` makes the owner's checking page. Run both after any edit.
 - `held_out.txt` lists clauses that must never reach training, in both rule books, because most rules appear in both.
 - Editing any question changes the page's stamp and hides the owner's marks. Do not edit while they are checking.
-- Once locked, do not open the file again until the final run.
+- `src/lock_questions.py question_checks.json` records the marks; `--lock` freezes the test. A mark holds only for the exact
+  wording of the question, answer and clauses. Edit `test_questions.jsonl` directly: rebuilding it loses the marks.
+- Once locked, do not open the file again until the final run, which must call `lock_questions.verify()` first.
 
 ## Trial
 
