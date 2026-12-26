@@ -25,7 +25,7 @@ The plan, the locked decisions and the release bar are in [docs/PLAN.md](docs/PL
 |---|---|
 | `trial/` | Early speed trial of the untrained models on a phone and a free web host |
 | `data/` | Document manifest. PDFs and extracted text stay on the laptop |
-| `src/` | `clauses.py` splits the PDFs into clauses; `review_page.py` makes the page for checking them by eye; `merge_checks.py` records the checks; `check_questions.py`, `question_page.py` and `lock_questions.py` do the same for the test questions and lock them |
+| `src/` | `clauses.py` splits the PDFs into clauses; `review_page.py` makes the page for checking them by eye; `merge_checks.py` records the checks; `check_questions.py`, `question_page.py` and `lock_questions.py` do the same for the test questions and lock them; `check_training.py`, `build_training.py` and `sample_page.py` check, build and sample the training examples; `prepare_run.py` sets up one training run |
 | `tests/` | Tests of the splitter and the checks, on invented rules |
 | `notebooks/` | Colab training notebooks (Stage 5) |
 | `eval/` | Locked test, saved answers, scoring (Stage 4 onwards) |

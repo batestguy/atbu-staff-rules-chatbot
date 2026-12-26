@@ -6,7 +6,7 @@ ATBU staff rules chatbot: fine-tune a small model (Qwen3.5-2B) to explain univer
 and measure what the fine-tuning adds. Plan, locked decisions, release bar: `docs/PLAN.md`.
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 3 finished (owner checked 89 tables and a random 40 clauses, no mistakes). Now in stage 4: the 150 test questions are locked (`eval/test_lock.json`); training examples come next. The Registry is not being asked (owner, 2026-12-26).** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
+**Current stage: 3 finished (owner checked 89 tables and a random 40 clauses, no mistakes). Now in stage 4: the 150 test questions are locked (`eval/test_lock.json`); training examples are drafted and the first training runs are on Colab. The Registry is not being asked (owner, 2026-12-26).** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
 as in force and permission is pending, so work on them stays on this laptop. Never use the two drafts as rules.
 
 ## Rules that must not break
@@ -74,6 +74,10 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 
 - `run_on_colab.sh <notebook>` (from WSL) runs a notebook part by part on a free T4 and copies each save to `runs/`. Run it again to go on
   after an interruption. Notebooks write to `saved/` through `once()` and `pack()`, and train with `resume_from_checkpoint`.
+- Real runs: `src/build_training.py` makes the sets, `src/prepare_run.py memory|reader 2B <seed>` fills `runs/<name>/`, then
+  `run_on_colab.sh train <name>`. Runs are never overwritten. Free Colab gives one machine at a time.
+- `src/prompts.py` holds the instructions to the model. Training, testing, web and phone must use those exact words.
+- Examples a judge rejects go in `data/processed/train_draft/drop.json` with the reason. Never tune on the locked test.
 - `prove_setup.ipynb` holds invented rules only. It must reach 20 of 20 before any ATBU training.
 - Load with `use_exact_model_name=True`, or Unsloth swaps the repository and ignores the pinned revision.
 - Take bf16 or fp16 from the loaded model's own weights. The free T4 has no bf16.

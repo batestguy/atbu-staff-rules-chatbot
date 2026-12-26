@@ -48,3 +48,6 @@ my_checks*.json
 # Test questions and answers: they hold ATBU wording, and a public test is no longer a test
 eval/private/
 question_checks*.json
+
+# The owner's marks on the training examples
+example_checks*.json

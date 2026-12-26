@@ -10,8 +10,8 @@ This file is public: no ATBU text, no personal details.
 | 1. Set up | Done, except the phone trial, which has not been run |
 | 2. Documents | Ten PDFs collected from the ATBU website. **Permission not given; none confirmed as in force.** The owner decided not to ask the Registry; the drafted letter is not being sent |
 | 3. Clauses | The two staff rules are split into clauses. The owner compared all 91 tables with the PDF number by number (confirmed 2026-12-26) and found no mistakes; 2 of them stay unchecked because the page is cut off. All 40 randomly chosen ordinary clauses also matched. **The number check is finished**: the other 314 clauses with numbers were not looked at, and up to 24 of the 354 could still hold a mistake (95% limit from the sample) |
-| 4. Questions | **The 150 test questions were locked on 2026-12-26** (`eval/test_lock.json`; the questions are on the laptop only). An AI judge checked all 150, the owner 35, including a random 20 with none wrong. No training example written yet |
-| 5. Train | Nothing trained. Notebook that proves the setup on 20 invented examples is written, **not yet run on Colab** |
+| 4. Questions | **The 150 test questions were locked on 2026-12-26** (`eval/test_lock.json`; the questions are on the laptop only). An AI judge checked all 150, the owner 35, including a random 20 with none wrong. **1,852 training examples drafted by AI, 1,777 kept.** The owner's check of a random 100 is waiting |
+| 5. Train | The setup is proven: 20 of 20 invented examples word for word on a free T4, also in the compact version (0 of 20 before). First Memory and Reader runs (2B, seed 3407) are queued on Colab |
 | 6 to 8 | Not started |
 
 Online: this repository, and a [speed trial](https://huggingface.co/spaces/JBZABC/small-model-speed-trial) of the
@@ -19,17 +19,20 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-1. Run the phone trial (`trial/README.md`) and report the phone's exact model and memory.
+1. Check 100 random training examples: open `data/processed/train/sample.html`, save, then run `src/sample_page.py example_checks.json`.
+   More than 5 wrong means the drafting is fixed, a new 100 is drawn and the models are trained again.
+2. Run the phone trial (`trial/README.md`) and report the phone's exact model and memory.
 
 ## Next work, in order
 
 1. Do not rerun `src/clauses.py` without need: it clears the checks. To put them back, run
    `src/merge_checks.py data/processed/my_checks.json`; it refuses if any wording changed.
 2. Record the phone result in `docs/` and settle the model size using the limits in `trial/README.md`.
-3. Colab runs go through `notebooks/run_on_colab.sh <notebook>` from WSL. It copies every save to `runs/` as it is made. After an
-   interruption, run the same command again. Stop the machine with `colab stop` when finished.
-4. Draft the training examples, then the two training notebooks, reusing `encode()` from `prove_setup.ipynb`.
-   The 20-example proof must reach 20 of 20 first.
+3. Training runs: `src/build_training.py`, then `src/prepare_run.py memory 2B 3407`, then from WSL
+   `notebooks/run_on_colab.sh train memory-2B-3407`. Every save is copied to `runs/` as it is made. After an interruption, run the same
+   command again. Free Colab gives one machine at a time: release it with `colab stop` when finished.
+4. Choose the settings on the practice set only, repeat the chosen setup with 3 seeds, export the compact versions, then run the locked
+   test once on A, B, C and D.
 5. Before anything with ATBU text goes public, ask the owner: the Registry is not being asked (decision of 2026-12-26 in `docs/PLAN.md`).
 
 Splitting the other documents has not been scheduled. Four are scans and need text recognition; two are drafts and must not be used.
@@ -38,8 +41,9 @@ Splitting the other documents has not been scheduled. Four are scans and need te
 
 | Check | Result |
 |---|---|
-| `pytest`, 2026-12-26 | 40 passed |
-| `prove_setup.ipynb`, on the laptop without training | Code is valid; the 20 examples match the chat format of both sizes; its questions work on the untrained compact 0.8B. Loading, training and export are untested until Colab |
+| `pytest`, 2026-12-26 | 55 passed |
+| `prove_setup.ipynb` on Colab, 2B, free T4, 2026-12-26 | 0 of 20 before, 20 of 20 word for word after 300 steps (about 3 minutes), and 20 of 20 in the compact version (1.32 GB). Peak GPU memory 7.4 GB. Resuming after a real interruption is untested |
+| AI judges on the training examples (Sonnet 5.6, three fresh runs, not told of the planted mistakes) | Caught 20 of 20 planted mistakes. Of 300 random real examples 289 right, 6 wrong, 5 unsure; of all 128 "not covered" ones checked against both full rule books, 119 right, 1 wrong, 8 unsure. All flagged ones were taken out, with 2 sharing the same gaps, and 6 more were corrected for a missing promotion exam. **About 1,370 kept examples were not judged**, so perhaps 2 to 6 in 100 of those are still wrong or doubtful. Same model family as the writers |
 | Reading the marks, on a copy of the 150 questions with made-up marks | Works; it refuses to lock while any question is unchecked |
 | `src/check_questions.py` | No problems: counts match the plan, every number in an answer is in its clause, no kept-out clause is used elsewhere |
 | AI judge on the 150 drafted answers, 2026-12-26 (Sonnet 5.6, three fresh runs, not told who wrote them) | Caught all 28 planted mistakes. Of the 150 real answers: 136 right, 3 wrong, 11 unsure. At the owner's request 14 were corrected (13 of those flagged, plus one from a side note; the other flagged one agrees with the rule and was left). A fresh run caught 8 of 8 new planted mistakes, passed 12 of the 14 and was unsure of 2 (held_out-28, not_covered-14). Those two were reworded twice; the last wording was checked against the rules by the drafter only. Same model family as the drafter, so not an independent audit. Records in `eval/private/judge_2026-12-26/` |
