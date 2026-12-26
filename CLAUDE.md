@@ -5,7 +5,8 @@ Guidance for Claude Code in this repository.
 ATBU staff rules chatbot: fine-tune a small model (Qwen3.5-2B) to explain university staff rules,
 and measure what the fine-tuning adds. Plan, locked decisions, release bar: `docs/PLAN.md`.
 
-**Current stage: 1 (set-up). Stop after Stage 1 until the owner supplies the PDFs.**
+**Current stage: 2.** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
+as in force and permission is pending, so work on them stays on this laptop. Never use the two drafts as rules.
 
 ## Rules that must not break
 

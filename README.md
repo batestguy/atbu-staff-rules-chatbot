@@ -3,7 +3,7 @@
 A small language model, fine-tuned to explain Abubakar Tafawa Balewa University's staff
 Conditions of Service and policies, with the exact clause shown beside every explanation.
 
-**Status (2026-12-26): Stage 1, set-up. No documents received, nothing trained, nothing released.**
+**Status (2026-12-26): Stage 2, documents. Documents collected from the ATBU website; permission not yet given. Nothing trained, nothing released.**
 This repository contains no ATBU text. The only thing online is a speed trial of the untrained models:
 <https://huggingface.co/spaces/JBZABC/small-model-speed-trial>
 

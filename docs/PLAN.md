@@ -55,9 +55,11 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
 
 ## Not confirmed
 
-- Which ATBU Conditions of Service are in force. Web search summaries mention a 2012 senior version (a National Industrial Court record) and one approved by Council on 2 January 2018 (a Visitation Panel report). The report page returned 404 when opened, and the court record was not read.
+- Whether the staff rules on the ATBU website are still in force. Both say they took effect on 2 January 2018 (`data/manifest.csv`, downloaded 2026-12-26). Only the Registry can confirm this and any later changes.
+- Whether the AI policy was approved, and what replaced the 2021-2025 ICT policy. The Advancement and Commercialization policies are marked as drafts.
+- No sexual harassment, or training and staff development, policy was found on the website's policy pages. Its "Research and Innovation Policy" button had no file of its own.
 - Whether the ATBU Act was amended in 2019. The page refused access (403).
 
 ## Changes
 
-None.
+- 2026-12-26: Stage 2 documents came from the ATBU website (10 PDFs), not from the Registry. Written permission and the version in force are still needed.
