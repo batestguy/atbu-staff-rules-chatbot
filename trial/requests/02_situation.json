@@ -1,0 +1,19 @@
+{
+ "messages": [
+  {
+   "role": "system",
+   "content": "You explain staff rules in plain English. Use only the rules you are given. Name the section you used. If the rules given do not answer the question, say so and do not guess."
+  },
+  {
+   "role": "user",
+   "content": "RULES OF EXAMPLE UNIVERSITY (invented for testing; not real rules)\n\nSection 4.1 Annual leave. A member of staff on Grade 7 or above is entitled to 30 working days of annual leave in each leave year. A member of staff below Grade 7 is entitled to 21 working days. The leave year runs from 1 January to 31 December.\n\nSection 4.2 Carrying leave forward. Leave that is not taken by 31 December is lost, except that the Head of Department may, in writing and before that date, allow up to 10 working days to be carried forward where the member of staff was kept at work by the needs of the department. Leave carried forward must be taken by 31 March.\n\nSection 4.3 Casual leave. Casual leave of up to 7 working days in a leave year may be granted for urgent personal reasons. Casual leave is not deducted from annual leave. It may not be joined to annual leave without the approval of the Registrar.\n\nSection 4.4 Sick leave. A member of staff who is absent through illness for more than 2 working days must send a medical certificate to the Head of Department. Sick leave on full pay shall not exceed 42 calendar days in a leave year unless a medical board recommends more.\n\nSection 4.5 Absence without leave. A member of staff who is absent for 5 working days without permission shall be asked to explain in writing within 48 hours. Salary may be withheld for the days of absence. Further action is taken under the disciplinary rules.\n\nQuestion: I am on Grade 8. My Head of Department kept me at work all December and I still have 14 days of leave. Can I use them next year?"
+  }
+ ],
+ "max_tokens": 96,
+ "temperature": 0,
+ "seed": 3407,
+ "cache_prompt": false,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ }
+}

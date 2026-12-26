@@ -1,0 +1,43 @@
+# ATBU source material: never in git until written permission is recorded in docs/permission/
+data/raw/
+data/processed/
+*.pdf
+docs/permission/
+
+# The letter to the Registry is correspondence. It stays on the laptop.
+docs/registry_letter.docx
+
+# Models and training output
+models/
+*.gguf
+*.safetensors
+*.ckpt
+adapters/
+runs/
+
+# Trial output (summary tables are copied into docs/ by hand)
+trial/results/
+trial/models/
+
+# Secrets
+.env
+*.env
+hf_token*
+
+# Python / Android / OS
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.tools/
+.cache/
+.tmp/
+.gradle/
+build/
+local.properties
+*.apk
+*.jks
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+.pytest_tmp/

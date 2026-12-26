@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository.
+
+ATBU staff rules chatbot: fine-tune a small model (Qwen3.5-2B) to explain university staff rules,
+and measure what the fine-tuning adds. Plan, locked decisions, release bar: `docs/PLAN.md`.
+
+**Current stage: 1 (set-up). Stop after Stage 1 until the owner supplies the PDFs.**
+
+## Rules that must not break
+
+1. **Nothing from ATBU goes public without written permission.** No commit, push, upload, Space or
+   Hub model containing ATBU text, or a model trained on it, until permission is recorded in
+   `data/manifest.csv` and `docs/permission/`. Public vs downloadable model are separate permissions.
+2. **Never train on this laptop.** Training runs on Google Colab only. Running a finished compact
+   model here for checks is fine.
+3. **Lock the test before writing training examples.** Never read, tune on or paraphrase the locked
+   test. It is run once, at the end. Tuning uses the separate practice set.
+4. **The release bar in `docs/PLAN.md` is fixed.** Do not adjust it after seeing results.
+5. **Every number, date and section in an answer must appear in its clause.** Owner checks extracted
+   numbers against the PDF; mark anything unchecked as unchecked.
+6. **Say which version of the rules.** `in_force` stays `unconfirmed` until an office confirms it.
+7. **Report the compact (Q4_K_M) version's scores**, because that is what staff use.
+8. **Do not store users' questions**, on web or phone.
+9. Never invent ATBU rules. Test text must be labelled as invented (see `trial/requests/`).
+
+## Environment
+
+`.venv` in this folder (Python 3.12.13), called by path from the project root. Pins in `requirements.txt`.
+
+**Everything heavy stays on drive D, inside this folder.** Drive C is the owner's personal drive
+(decided 2026-12-26). `.claude/settings.json` points uv, pip, Hugging Face and Gradio at `.cache/`;
+in a plain PowerShell window run `. .\env.ps1` first. Models go in `models/`, throwaway environments
+and test copies in `.tmp/`, never in the C: scratchpad. WSL is stored on C:, so keep model copies out of it.
+The Hugging Face login stays in the user's profile on C: (tiny, shared with other projects).
+Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
+
+```powershell
+.venv\Scripts\python.exe -m pytest trial                         # all checks
+.venv\Scripts\python.exe -m pytest trial -k good_run             # one check
+.venv\Scripts\python.exe trial\summarise.py trial\results\<run>  # trial table
+```
+
+## Trial
+
+- `trial/requests/*.json` are the exact request bodies. The phone script and the web page both use
+  them, so change them there only.
+- `trial/run_trial.sh` runs in Termux: keep it plain `sh` with `curl`, no Python or jq.
+- `trial/README.md` holds the pass limits; `trial/summarise.py` applies them. Keep the two in step.
+- Model revisions and checksums are pinned in `run_trial.sh` and `space/app.py`. Update both together.
+- `trial/space/deploy.py --yes` uploads to the internet. Run it only when the owner asks.
+
+## Reuse from `D:\NGORAG` (read-only from here)
+
+`scripts/ocrlib.py`, `src/load.py`, `src/chunk.py` on `main`; `mobile/` on branch
+`proto/langgraph-mobile` (read with `git show`, do not switch that repo's branch). Its chunker is
+tuned to the Constitution and the Disability Act, so adapt it to ATBU's layout; do not copy it blindly.
+
+## Known facts that affect the design
+
+- Qwen3.5 needs `transformers` v5. Do not train it in 4-bit. Thinking mode stays off (`enable_thinking: false`).
+- A signed-out web visitor gets 2 minutes of ZeroGPU time a day.
+- The ZeroGPU docs do not mention llama.cpp, so "same file on web and phone" is unproven until the trial.

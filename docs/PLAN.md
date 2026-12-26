@@ -1,0 +1,62 @@
+# Plan and locked decisions
+
+Approved 2026-12-26. Change a locked item only by adding a dated note under "Changes".
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Users | University staff; open to anyone |
+| Method | Fine-tune and compare **Memory** (answers from what it learned) and **Reader** (is handed the clause) |
+| Model | Qwen3.5-2B (Apache 2.0). Backup for weak phones: Qwen3.5-0.8B |
+| Delivery | Web page and offline Android app, both from the start |
+| Training | Google Colab only |
+| Answer checking | The project owner alone |
+| Assumed | $0 budget, English only, no fixed deadline |
+
+## Stages
+
+1. **Set up.** Project, environment, early trial, letter to the Registry.
+2. **Documents.** Owner obtains PDFs, the version in force, and written permission.
+3. **Clauses.** One record per clause: document, version, staff group, chapter, section, page, exact text. Owner checks every number, date and amount against the PDF. Reuse `scripts/ocrlib.py`, `src/load.py`, `src/chunk.py` from `D:\NGORAG`.
+4. **Questions.** Test set of 150, checked and locked **before** the 1,500 to 3,000 training examples are written.
+5. **Train.** `notebooks/train_memory.ipynb`, `notebooks/train_reader.ipynb`; Unsloth LoRA in 16-bit, not 4-bit. Learn 20 examples perfectly first. Final setup repeated with 3 seeds. Export GGUF Q4_K_M.
+6. **Compare** A, B, C, D using the compact phone version. Interpretations marked blind.
+7. **Apps.** Gradio on ZeroGPU; Android from `mobile/` on branch `proto/langgraph-mobile` of `D:\NGORAG`, plus a llama.cpp engine.
+8. **Release** with results, limits and a dated version.
+
+### Test set (locked before training)
+
+| Type | Count |
+|---|---|
+| Direct facts from clauses used in training, in new wording | 50 |
+| Clauses deliberately kept out of training | 30 |
+| Real-life situations needing interpretation | 30 |
+| Not covered: it should say so | 30 |
+| Follow-up conversations | 10 |
+
+## Release bar (fixed before any result)
+
+- At least 90% of the answerable questions correct
+- At most 3 wrong numbers, amounts or section references in the whole test
+- At least 27 of 30 "not covered" questions correctly declined
+- Written permission on file; no accessibility errors (WCAG 2.2 AA, axe)
+
+If D does not beat C, publish that and ship whichever passes. If none passes, the app only shows matching clauses.
+
+## Facts checked at the source, 2026-12-26
+
+| Fact | Source |
+|---|---|
+| 2B Q4_K_M is 1,280,835,840 bytes; 0.8B is 532,517,120 bytes; both Apache 2.0 | Hugging Face API, `unsloth/Qwen3.5-2B-GGUF` and `-0.8B-GGUF`; revisions pinned in `trial/run_trial.sh` |
+| 4-bit training not recommended; needs transformers v5; 16-bit LoRA uses about 5 GB (2B) or 3 GB (0.8B), vendor's figures | <https://unsloth.ai/docs/models/qwen3.5/fine-tune> |
+| Visitors get 2 minutes of GPU a day signed out, 5 with a free account | <https://huggingface.co/docs/hub/spaces-zerogpu> |
+
+## Not confirmed
+
+- Which ATBU Conditions of Service are in force. Web search summaries mention a 2012 senior version (a National Industrial Court record) and one approved by Council on 2 January 2018 (a Visitation Panel report). The report page returned 404 when opened, and the court record was not read.
+- Whether the ATBU Act was amended in 2019. The page refused access (403).
+
+## Changes
+
+None.

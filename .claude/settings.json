@@ -1,0 +1,10 @@
+{
+  "env": {
+    "UV_CACHE_DIR": "D:\\ATBUDocumentsChatbotModelFinetune\\.cache\\uv",
+    "UV_PYTHON_INSTALL_DIR": "D:\\ATBUDocumentsChatbotModelFinetune\\.tools\\python",
+    "PIP_CACHE_DIR": "D:\\ATBUDocumentsChatbotModelFinetune\\.cache\\pip",
+    "HF_HUB_CACHE": "D:\\ATBUDocumentsChatbotModelFinetune\\.cache\\huggingface\\hub",
+    "HF_XET_CACHE": "D:\\ATBUDocumentsChatbotModelFinetune\\.cache\\huggingface\\xet",
+    "GRADIO_TEMP_DIR": "D:\\ATBUDocumentsChatbotModelFinetune\\.tmp\\gradio"
+  }
+}

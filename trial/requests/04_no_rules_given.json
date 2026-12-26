@@ -1,0 +1,19 @@
+{
+ "messages": [
+  {
+   "role": "system",
+   "content": "You explain university staff rules in plain English. If you are not sure of a rule, say so and do not guess."
+  },
+  {
+   "role": "user",
+   "content": "In general, what should a member of staff do before going on annual leave?"
+  }
+ ],
+ "max_tokens": 96,
+ "temperature": 0,
+ "seed": 3407,
+ "cache_prompt": false,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ }
+}
