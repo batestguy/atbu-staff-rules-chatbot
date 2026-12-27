@@ -25,12 +25,16 @@ Approved by the owner on 2026-12-27. Picture: `docs/architecture.html`.
 | 8. DeepSeek manager and LangGraph | Design only. A working prototype for other documents is in `D:\NGORAG`, branch `proto/langgraph-mobile`, `proto_agents/` |
 | 9 to 12. Retrain Reader, final test, web and phone, release | Not started |
 
+On GitHub: the work since the combined design is on the branch `rag-langgraph`, pushed on 2026-12-27 at the owner's order and not merged
+into `main`. Every commit was checked first for ATBU text, test questions and keys: only document titles were found. Pushing needs the
+owner's order each time.
+
 Online: this repository, and a [speed trial](https://huggingface.co/spaces/JBZABC/small-model-speed-trial) of the
 untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-Nothing blocks stage 4. Later:
+Nothing blocks stages 4 and 7. Later:
 
 1. **Phone trial** (`trial/README.md`), with the phone's exact model and memory. Nobody else can run it.
 2. **Before the final test:** may the locked test questions be sent to DeepSeek? The online version cannot be tested on them otherwise.
@@ -70,7 +74,7 @@ Known faults to fix when Reader is retrained (stage 9): it asks "senior or junio
   neither fix has been through a run longer than an hour. If the CLI drops a machine that `colab sessions` still lists, take it back
   with `notebooks/renew_colab_pass.py` instead of training again. "Nothing copied after part 00" is normal: there is nothing to copy yet.
 - **Only on this laptop, with no backup:** `runs/` (trained models), `data/processed/` (clauses, examples and the owner's marks) and
-  `eval/private/` (the locked test). They hold ATBU text, so they cannot go on GitHub.
+  `eval/private/` (both locked tests, with the judges' sheets and answers). They hold ATBU text, so they cannot go on GitHub.
 - Do not rerun `src/clauses.py` without need: it clears the checks. To put them back, run
   `src/merge_checks.py data/processed/my_checks.json`; it refuses if any wording changed.
 
