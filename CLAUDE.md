@@ -7,7 +7,7 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stages: 4 (search built: 79.1% at 5 rules on the staff rules, 77.1% with all eight documents, gate 95%) and 6 (second locked test, not started).** Stage 5 is done. Done: 800 staff-rule clauses, 757 more from six documents, 150 locked test questions
+**Current stages: 4 (search built: 79.1% at 5 rules on the staff rules, 77.1% with all eight documents, gate 95%) and 6 (second locked test, not started).** Stage 5 is done. Done: 800 staff-rule clauses, 766 more from six documents, 150 locked test questions
 (`eval/test_lock.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
 confirmed as in force and permission is pending. Never use the two drafts as rules.
@@ -77,7 +77,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 
 - `src/search.py` (BM25 plus bge-small, merged by rank); `src/score_search.py --save <label>` scores it. Every change gets a before and after
   figure. Rule vectors are kept in `data/processed/vectors/`, named by a checksum of the model, its settings and the wording.
-- A clause of the six new documents is searched only if `checked_by_ai` is true; any change to it cancels the check. Rerun `check_split.py`.
+- A clause of the six new documents is searched only if `checked_by_ai` is true; any change to it, titles included, cancels the check. Run `check_split.py <doc> --few`.
 - Only `clause` and `table` records are shown. `heading`, `front`, `sample`, `off_page` and `doubtful` never are.
 - For another embedding model, give `Embedder` its folder; check how that model pools and what it wants before a question.
 - The laptop has 4 cores. Keep heavy work to 4 threads in all; more makes everything slower.

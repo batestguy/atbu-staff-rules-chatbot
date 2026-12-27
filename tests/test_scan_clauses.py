@@ -43,7 +43,7 @@ def test_numbered_rules_carry_the_rule_above_them_and_a_note_for_deletion_is_set
     parts = ["1.0 ROPES", "1.1 Tie.", "2.0 BELLS", "2.1 Ring.", "3.0 LIST", "3.1 Kites;", "4.0 TERMS AND\nWORDS", "4.1 Kite means a toy.", "4.2 Rope means a line.", "4.3 Bell means a gong. (Expunge)",
              "4.4 For crews the following shall apply.", "4.4.1 They sail.", "4.4.2 They rest, see\n4.1. The rest follows."]
     found, _ = clauses_of("policy-ip", {"p10": body(*parts)})
-    assert found["4.4.2"]["lead_in"] == "4.4 For crews the following shall apply." and found["4.4.2"]["chapter_title"] == "TERMS AND WORDS"
+    assert found["4.4.2"]["lead_in"] == "4.4 For crews the following shall apply." and (found["4.4.2"]["chapter_title"], found["4.4.2"]["section_title"]) == ("", "TERMS AND WORDS")
     assert [s for s, c in found.items() if c["doubtful"]] == ["4.3"] and "3.1" not in found
     assert passed_over(list(found.values())) == ["3.0: 3.1 Kites;", "4.4.2: 4.1. The rest follows."]
 

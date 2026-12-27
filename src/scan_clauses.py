@@ -18,7 +18,7 @@ from pathlib import Path
 
 from clauses import ROOT, Row, tokens
 from compare_readings import SECOND
-from more_clauses import OUT, add_lead_ins, records, split
+from more_clauses import OUT, add_lead_ins, cut_again, records, split
 
 HYPHEN = re.compile(r"([A-Za-z]+)-$")
 TITLE = re.compile(r"^(\d{1,2})\. ([A-Z].*(?:[^.]|etc\.))$")        # in the Act; its contents lists end every title with a full stop
@@ -239,7 +239,11 @@ def finish(doc, clauses, sheets):
         top = re.match(r"^(\w+ Schedule|\d+)", label)
         c["chapter"] = top[1] if top else label.split(" ")[0]
         c["chapter_title"] = names.get(c["chapter"], "")
+        if len(c["section_title"]) > 80 and not c["section_title"].isupper():       # the first line of a rule that has no title
+            c["section_title"] = ""
         numbered = re.fullmatch(r"(\w+ Schedule )?\d+(\.\d+)*( \(printed as \d+\))?", label)
+        if c["chapter_title"] == c["section_title"]:
+            c["chapter_title"] = ""            # said once is enough, or the search counts its words twice
         if re.sub(r" p\d+$", "", label) in FRONT or label == "front":
             c["kind"] = "front"
         elif numbered and (len(lines) == 1 and lines[0][-1] not in ".;:" or label + ".1" in by and len(c["text"]) < 120
@@ -286,6 +290,7 @@ def main():
         words = known | {w for t in texts.values() for l in t.splitlines() for w in re.findall(r"[a-z]+", re.sub(r"[A-Za-z]+-$|^\s*[A-Za-z]+", "", l).lower())}
         rows, structure, sheets = rows_of(doc, texts, words)
         clauses, extra = split(rows, make())
+        clauses = cut_again(doc, clauses)
         finish(doc, clauses, sheets)
         used = Counter(t for c in clauses for t in tokens(c["text"])) == Counter(t for r in rows for t in tokens(r.text)) and not extra
         whole = used and plain("".join(texts.values())) == plain("".join(r.text for r in rows + structure))

@@ -12,6 +12,7 @@ import json
 import re
 import sys
 from collections import Counter
+from dataclasses import replace
 
 from clauses import MAX_LEAD_IN, NUMBER, PLAIN, ROOT, kind_of, letters, poppler_pages, read_rows, split_long, text_of, tokens
 
@@ -85,6 +86,60 @@ SAMPLES = {"guidelines-pg-2025": {"60(c) p51", "60(i)", "66", "60 (1.3)(a) p62",
 FRONT = {"policy-ai": {"Bibliography"}}
 # (h) ends in its own list i) to vi), and "i)" also looks like the letter after h. The label a reader would look for is (h).
 RELABEL = {"guidelines-pg-2025": {"24(i)": ("24(h) i) onwards", "24(h)")}}
+
+
+# An item whose first words lean on the items before it ('However, an extension ...'): it is given their text
+NEEDS = {"guidelines-pg-2025": {"17(c)": ["17(b)"], "17(p)": ["17(l)", "17(n)"], **{f"1(h)({p})": ["1(h)"] for p in "abcd"}}}
+# Items whose printed numbers jump or run backwards, so that the general method left several of them in one clause
+CUT_AGAIN = {"guidelines-pg-2025": {"61(g)(ii)"}, "policy-research-ethics": {"3.2(xviii)"}}
+
+
+# 'harbour. c. Kites': the last word of one item and the start of the next, printed on one line
+MID_LINE = {"guidelines-pg-2025": re.compile(r"^([A-Za-z]+\.) ([a-z]\. [A-Z].*)$")}
+
+
+# Sections whose printed title runs on to a second line, and what stands there
+TITLE_GOES_ON = {"guidelines-pg-2025": {"55": "Programmes", "59": "Programmes"}}
+
+
+def finish_titles(doc, clauses):
+    for c in clauses:
+        more = TITLE_GOES_ON.get(doc, {}).get(re.match(r"\w*", c["section"])[0])
+        for field in ("chapter_title", "section_title"):
+            if more and c[field] and not c[field].endswith(more):
+                c[field] += " " + more
+
+
+def cut_lines(doc, rows):
+    out = []
+    for row in rows:
+        m = doc in MID_LINE and MID_LINE[doc].match(row.text)
+        out += [replace(row, text=m[1]), replace(row, text=m[2])] if m else [row]
+    return out
+
+
+def cut_again(doc, clauses):
+    """Cut the clauses in CUT_AGAIN at every roman number that starts a line. A number the document prints twice gets 'second'."""
+    todo, out = set(CUT_AGAIN.get(doc, ())), []
+    for c in clauses:
+        if c["section"] not in todo:
+            out.append(c)
+            continue
+        todo.discard(c["section"])
+        parent = c["section"].rsplit("(", 1)[0]
+        for part in re.split(r"\n(?=\(?[ivx]+[.)]\s)", c["text"]):
+            label = f"{parent}({re.match(r'^[(]?([ivx]+)', part)[1]})"
+            label += " second" if any(o["section"] == label for o in out) else ""
+            out.append({**c, "section": label, "text": part})
+    if todo:
+        raise ValueError(f"{sorted(todo)} no longer there: look at the split again")
+    return out
+
+
+def add_needed(doc, clauses):
+    by = {c["section"]: c for c in clauses}
+    for label, needed in NEEDS.get(doc, {}).items():
+        by[label]["lead_in"] = "\n".join([by[label]["lead_in"], *(by[n]["text"] for n in needed)]).strip()
 
 
 def split(rows, heading, footer=None):
@@ -161,9 +216,12 @@ def compare(pdf, rows, clauses, structure):
     return whole, differ
 
 
+FIELDS = ("id", "kind", "chapter_title", "section_title", "lead_in", "text", "page_start", "page_end", "printed_page")
+
+
 def fingerprint(record):
     """Changes when anything a reader sees changes, so an AI check holds only for the exact record that was checked."""
-    return hashlib.sha256(json.dumps([record[k] for k in ("id", "kind", "lead_in", "text", "page_start", "page_end")], ensure_ascii=False).encode()).hexdigest()[:16]
+    return hashlib.sha256(json.dumps([record.get(k) for k in FIELDS], ensure_ascii=False).encode()).hexdigest()[:16]
 
 
 def ai_checked():
@@ -191,9 +249,12 @@ def main():
         pdf = ROOT / "data" / "raw" / f"{doc_id}.pdf"
         if hashlib.sha256(pdf.read_bytes()).hexdigest() != documents[doc_id]["sha256"]:
             sys.exit(f"{pdf.name} does not match its checksum in data/manifest.csv")
-        rows = read_rows(pdf)
+        rows = cut_lines(doc_id, read_rows(pdf))
         clauses, structure = split(rows, make(), FOOTER.get(doc_id))
+        clauses = cut_again(doc_id, clauses)
         finish(clauses, SAMPLES.get(doc_id, ()), FRONT.get(doc_id, ()), RELABEL.get(doc_id, {}))
+        add_needed(doc_id, clauses)
+        finish_titles(doc_id, clauses)
         whole, differ = compare(pdf, rows, clauses, structure)
         out = records(documents[doc_id], clauses)
         ids = Counter(r["id"] for r in out)

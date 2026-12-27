@@ -15,7 +15,7 @@ writes a second to `processed/scans_second/`, `src/compare_readings.py` lists th
 settled text. `src/check_split.py` records which clauses an AI compared with the page. The two drafts are never used.
 
 Who checked a clause: `checked_by_person` is true only where the owner compared it with the PDF. From 2026-12-27 AI checks are recorded
-in `checked_by_ai` (new documents only: 757 of 757 on 2026-12-27).
+in `checked_by_ai` (new documents only: 766 of 766 on 2026-12-27).
 
 ## Manifest: `data/manifest.csv` (committed; metadata only)
 

@@ -101,3 +101,36 @@ def test_reference_parts_are_found_without_bold_and_a_part_with_its_own_title_ta
     finish(clauses)
     assert [c["section"] for c in clauses][-4:] == ["61", "61(a)", "61(b)", "61(c)"]
     assert next(c for c in clauses if c["section"] == "1(a)")["lead_in"] == ""
+
+
+def test_items_numbered_out_of_order_are_cut_apart_and_a_leaning_item_gets_what_it_leans_on(monkeypatch):
+    base = {"kind": "clause", "lead_in": "2. Kites", "page_start": 1, "page_end": 1}
+    clauses = [{**base, "section": "2(ix)", "text": "ix. fly"}, {**base, "section": "2(xi)", "text": "xi. sail\nhome\nx. rest\nxi. eat"}]
+    monkeypatch.setattr(more_clauses, "CUT_AGAIN", {"d": {"2(xi)"}})
+    cut = more_clauses.cut_again("d", clauses)
+    assert [(c["section"], c["text"]) for c in cut] == [("2(ix)", "ix. fly"), ("2(xi)", "xi. sail\nhome"), ("2(x)", "x. rest"), ("2(xi) second", "xi. eat")]
+    monkeypatch.setattr(more_clauses, "NEEDS", {"d": {"2(x)": ["2(ix)"]}})
+    more_clauses.add_needed("d", cut)
+    assert cut[2]["lead_in"] == "2. Kites\nix. fly"
+    with pytest.raises(ValueError):
+        more_clauses.cut_again("d", clauses[:1])
+
+
+def test_a_changed_title_or_printed_page_cancels_an_ai_check():
+    r = {"id": "d:1", "kind": "clause", "chapter_title": "", "section_title": "Kites", "lead_in": "", "text": "Fly.", "page_start": 1, "page_end": 1}
+    assert len({more_clauses.fingerprint(x) for x in (r, {**r, "section_title": "Ropes"}, {**r, "printed_page": 2})}) == 3
+
+
+def test_an_item_that_starts_in_the_middle_of_a_line_is_found(monkeypatch):
+    rows = [line("vii) Leave the"), line("harbour. c. Kites for the crew"), line("Sail to St. a. b."), line("(i) Fly.")]
+    cut = more_clauses.cut_lines("guidelines-pg-2025", rows)
+    assert [r.text for r in cut] == ["vii) Leave the", "harbour.", "c. Kites for the crew", "Sail to St. a. b.", "(i) Fly."]
+    assert more_clauses.cut_lines("policy-ai", rows) == rows
+
+
+def test_a_title_printed_on_two_lines_is_kept_whole(monkeypatch):
+    monkeypatch.setattr(more_clauses, "TITLE_GOES_ON", {"d": {"5": "Boats"}})
+    clauses = [{"section": s, "chapter_title": "", "section_title": "Kites and"} for s in ("5", "5(a)", "55")]
+    more_clauses.finish_titles("d", clauses)
+    more_clauses.finish_titles("d", clauses)
+    assert [c["section_title"] for c in clauses] == ["Kites and Boats", "Kites and Boats", "Kites and"]
