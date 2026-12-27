@@ -7,7 +7,7 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 4, the search (`src/search.py`), not started.** Done: 800 staff-rule clauses, 150 locked test questions
+**Current stages: 4 (search built: 79.1% at 5 rules, gate 95%) and 5 (two of six new documents split, four scans being read).** Done: 800 staff-rule clauses, 150 locked test questions
 (`eval/test_lock.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
 confirmed as in force and permission is pending. Never use the two drafts as rules.
@@ -51,6 +51,10 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 .venv\Scripts\python.exe src\clauses.py                                      # PDFs to clauses, with checks
 .venv\Scripts\python.exe src\review_page.py                                  # page for the number check
 .venv\Scripts\python.exe src\merge_checks.py my_checks.json                  # owner's marks into the clauses
+.venv\Scripts\python.exe src\search.py "a question"                          # the rules the search finds
+.venv\Scripts\python.exe src\score_search.py                                 # how often it finds them
+.venv\Scripts\python.exe src\more_clauses.py                                 # the other documents to clauses
+.venv\Scripts\python.exe src\read_scans.py policy-ip                         # first reading of a scan
 .venv\Scripts\python.exe src\lock_questions.py question_checks.json          # owner's marks on the questions
 ```
 
@@ -67,9 +71,13 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
   the clauses; the file is never in git. Rerunning `src/clauses.py` clears the checks.
 - Tests use invented rules. Never paste ATBU text into code, tests or commit messages: the repo is public.
 
-## Search, manager and graph (stages 4 and 8; not written yet)
+## Search, manager and graph (the last two not written yet)
 
-- `src/search.py` (BM25 plus bge-small, merged by rank) and `src/score_search.py`. Every change to the search gets a before and after figure.
+- `src/search.py` (BM25 plus bge-small, merged by rank); `src/score_search.py --save <label>` scores it. Every change gets a before and after
+  figure. Rule vectors are kept in `data/processed/vectors/`, named by a checksum of the model, its settings and the wording.
+- Only `clause` and `table` records are shown. `heading`, `front`, `sample`, `off_page` and `doubtful` never are.
+- For another embedding model, give `Embedder` its folder; check how that model pools and what it wants before a question.
+- The laptop has 4 cores. Keep heavy work to 4 threads in all; more makes everything slower.
 - `src/manager.py` calls DeepSeek; `src/graph.py` holds the LangGraph steps. The fixed steps (search, cards, Reader, code check) must work
   alone: they are the offline phone app, and what the web uses when DeepSeek fails.
 - The limits are in code, not in the prompt: at most 3 searches, 8 seconds, rule ids only, unknown ids thrown away, 3 to 8 rules to Reader.

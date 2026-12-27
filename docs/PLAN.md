@@ -186,9 +186,11 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
 
 ## What the design rests on
 
-- Measured while planning, on practice material, with a script that was not kept: plain word search shows every needed rule in its top 5 for
-  1,065 of 1,443 questions (74%). For 215 follow-up chats, searching the last message alone finds 22%; all the user's messages, 69%.
-  `src/score_search.py` must reproduce these before anyone quotes them.
+- Measured 2026-12-27 (`src/score_search.py --save bge-small-plurals`; figures in `data/processed/search_scores/`, not in git), on all 1,443
+  single questions among the kept training examples, not only the 120 set aside for practice. Every needed rule in the top 5: words alone
+  73.6%, meaning alone 75.3%, both merged 79.1%; both at 8 rules 84.5%, at 20 rules 92.3%. For 215 follow-up chats, both merged: 21.4%
+  from the last message, 76.7% from all of them. A first version that did not match plurals gave 73.8% for words (the planning figure,
+  reproduced) and 79.5% merged. AI wrote these questions from the rules, so they flatter the search, and they need only 618 of the 765 rules.
 - Reader names the right rule in 103 of 109 practice questions when handed it (`src/score_practice.py runs/reader-2B-3407`).
 - [RAFT](https://arxiv.org/html/2403.10131v2): training a 7B model to answer from retrieved text mixed with wrong text beat fine-tuning plus
   search on all 5 datasets, though not significantly on PubMed.
@@ -222,3 +224,5 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
 - 2026-12-27: The owner asked for as many documents as possible. Six are added; the two marked as drafts stay out. The gates above and the second test were fixed before any new result.
 - 2026-12-27: Memory gets no more training. The paused run `memory-2B-3407-epochs3` is left unfinished; no Colab machine was on.
 - 2026-12-27: The project is no longer free to run: DeepSeek is charged by use.
+- 2026-12-27: Work on stage 5 began while stage 4 was still open, at the owner's request to add the remaining documents. Stage 6 still comes before any new training example.
+- 2026-12-27: What the search gate is measured on, made exact before any tuning: all the kept training examples that need a rule, singles and chats (searched with all the user's messages), at the number of rules Reader will be shown. Once the search is trained on such questions, each one is scored by a version that did not train on it or on a near copy of its rules (the 5 parts in stage 7). The 95% is unchanged.

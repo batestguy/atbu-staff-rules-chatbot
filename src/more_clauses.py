@@ -1,0 +1,194 @@
+"""Split the other ATBU documents into clauses, losing and changing nothing. The staff rules stay with src/clauses.py.
+
+    .venv\\Scripts\\python.exe src\\more_clauses.py
+
+Writes data/processed/more/<document>.jsonl and more/check.md, on this laptop only. It never touches clauses.jsonl, so the owner's
+checks on the staff rules are safe. Each document has its own headings, given in HEADINGS. Kinds that are never shown to anyone:
+heading, front (title page, contents, thanks) and sample (made-up examples of how a thesis page should look).
+"""
+import csv
+import hashlib
+import json
+import re
+import sys
+from collections import Counter
+
+from clauses import MAX_LEAD_IN, NUMBER, PLAIN, ROOT, kind_of, letters, poppler_pages, read_rows, split_long, text_of, tokens
+
+OUT = ROOT / "data" / "processed" / "more"
+# Shown on every card for the document, with "not confirmed as in force"
+LABELS = {"guidelines-pg-2025": "mainly about students", "policy-ai": "Senate approval not shown",
+          "policy-ict": "printed period has ended", "laws-establishment": "later amendments not checked"}
+
+
+def ai_policy():
+    """'5. Kites' and '5.1 Large Kites', bold at the margin; before them, one definition to a bold term."""
+    last = [0]
+
+    def heading(row):
+        m = row.bold and re.match(r"^(\d{1,2})(?:\.(\d))?\.?\s+([A-Z].*)", row.text)
+        if m and int(m[1]) in (last[0], last[0] + 1) and (m[2] or int(m[1]) > last[0]):
+            last[0] = int(m[1])
+            return (m[1] + (f".{m[2]}" if m[2] else ""), m[3])
+        m = row.bold and re.match(r"^(Appendix [A-Z]|Bibliography)\b:?\s*(.*)", row.text)
+        if m:
+            return (m[1], m[2] or m[1])
+        m = row.bold and row.page > 1 and not last[0] and re.match(r"^([^:]{2,60}):\s", row.text)
+        return (f"Definitions ({m[1]})", "Acronyms and Definitions") if m else None
+    return heading
+
+
+def pg_regulations():
+    """'17. Kites', bold at the margin, numbered 1 then 10 to 69; section 1 has parts (a) to (h), section 60 parts (a) to (n) and 1.1 to 1.6."""
+    now = {"n": 0, "part": "", "style": False}
+
+    def heading(row):
+        plain_part = now["n"] == 60 and not now["style"] and re.match(r"^l\.\s+Chapter\b", row.text)      # the one part not in bold
+        if not row.bold and not plain_part or row.page < 6:
+            return None
+        if now["part"] == "h" and now["n"] == 1 and row.text == "NB":       # stands after the last programme but is about all of them
+            return ("1(h) NB", "Admission Requirements")
+        if now["n"] == 69 and row.text.startswith("CERTIFICATION OF AWARD"):
+            return ("Award form", "Certification of award form")
+        m = re.match(r"^(\d{1,2})(?:\.(\d))?\.?\s+(\S.*)", row.text)
+        if m and row.x < 150:
+            n = int(m[1])
+            if n == now["n"] + 1 or (n == now["n"] and m[2]) or (now["n"] == 1 and n == 10):
+                now.update(n=n, part="", style=False)
+                return (m[1] + (f".{m[2]}" if m[2] else ""), m[3])
+            if now["n"] == 60 and n == 1 and m[2] and m[2] != "0":
+                now["style"] = True
+                return (f"60 ({m[1]}.{m[2]})", m[3])
+        m = re.match(r"^([a-z])\.\s+(\S.*)", row.text)
+        if m and now["n"] == 1:
+            if row.x > 170 and m[1] <= "h":
+                now["part"] = m[1]
+                return (f"1({m[1]})", m[2])
+            if now["part"] == "h" and row.x < 120:
+                return (f"1(h)({m[1]})", "Admission Requirements: " + m[2])
+        if m and now["n"] == 60 and not now["style"] and m[1] > (now["part"] or "`"):
+            if ord(m[1]) != ord(now["part"] or "`") + 1:
+                raise ValueError(f"p{row.page}: part ({m[1]}) follows ({now['part']}), so a part was missed")
+            now["part"] = m[1]
+            return (f"60({m[1]})", m[2])
+        return None
+    return heading
+
+
+FOOTER = {"policy-ai": re.compile(r"^Page \d+ of 15$"), "guidelines-pg-2025": re.compile(r"^(\d{1,2}|[ivx]{1,4})$")}
+HEADINGS = {"policy-ai": ai_policy, "guidelines-pg-2025": pg_regulations}
+SAMPLES = {"guidelines-pg-2025": {"60(c) p51", "60(i)", "66", "60 (1.3)(a) p62", "Award form", *(f"58({n})" for n in range(1, 21))}}
+FRONT = {"policy-ai": {"Bibliography"}}
+# (h) ends in its own list i) to vi), and "i)" also looks like the letter after h. The label a reader would look for is (h).
+RELABEL = {"guidelines-pg-2025": {"24(i)": ("24(h) i) onwards", "24(h)")}}
+
+
+def split(rows, heading, footer=None):
+    """Return (clauses, words that are not part of any clause)."""
+    structure, sections = [], [("front", "", [])]
+    last_of_page = {r.page: i for i, r in enumerate(rows)}
+    for i, row in enumerate(rows):
+        if footer and footer.match(row.text) and last_of_page[row.page] == i:
+            structure.append(row)
+            continue
+        found = heading(row)
+        if found:
+            sections.append((*found, []))
+        sections[-1][2].append(row)
+    clauses, seen, titles = [], Counter(), {}
+    for label, title, part in sections:
+        if not part:
+            continue
+        titles[label] = title
+        above = titles.get(re.sub(r"(\.\d|\([^()]*\))$", "", label).strip(), "") if label != "front" else ""
+        for path, lead_in, piece in split_long(part, label):
+            seen[path] += 1
+            path += f" #{seen[path]}" if seen[path] > 1 else ""
+            kind = "front" if label == "front" else "clause" if label.startswith("Definitions") else "heading" if len(piece) == 1 and piece[0] is part[0] and re.match(r"^\S+\s", piece[0].text) \
+                and not piece[0].text.rstrip().endswith((".", ";", ":")) and label[0].isdigit() else kind_of(piece)
+            clauses.append({"section": path, "chapter": re.match(r"^\w+", label)[0], "chapter_title": above if above != title else "",
+                            "section_title": title, "lead_in": lead_in, "page_start": piece[0].page, "page_end": piece[-1].page,
+                            "kind": kind, "off_page": any(r.off_page for r in piece), "text": text_of(piece)})
+    return clauses, structure
+
+
+def last_sentence(text):
+    """The sentence that brings in the list, from a text too long to repeat whole with every item."""
+    return re.split(r"(?<=[.;:])\s+(?=[A-Z])", text.strip())[-1]
+
+
+def add_lead_ins(clauses):
+    """clauses.split_long drops the text above an item when it is over MAX_LEAD_IN letters, and with it words such as
+    'The following are not allowed:'. Give the item the last sentence of that text instead."""
+    by = {re.sub(r" p\d+$", "", c["section"]): c for c in clauses}        # of a text cut at page ends, the last part stands next to the list
+    for c in clauses:
+        parent = by.get(re.sub(r"\([^()]*\)( p\d+)?$", "", c["section"]))
+        if parent and parent is not c and len(parent["text"]) > MAX_LEAD_IN and parent["section"][0].isdigit():
+            brings_in = last_sentence(parent["text"])
+            if brings_in.endswith(":") and brings_in not in c["lead_in"]:
+                c["lead_in"] = "\n".join(t for t in (c["lead_in"], brings_in) if t)
+
+
+def finish(clauses, samples=(), front=(), relabel=()):
+    """Mark what is not a rule, and put right the few labels that the general method gets wrong."""
+    add_lead_ins(clauses)
+    by = {c["section"]: c for c in clauses}
+    for label in set(samples) | set(relabel):
+        if label not in by:
+            raise ValueError(f"{label} is no longer a clause: look at the split again")
+    for c in clauses:
+        c["kind"] = "sample" if c["section"] in samples else "front" if c["section"].split("(")[0].split(" p")[0] in front else c["kind"]
+        if c["section"] in relabel:
+            c["section"], parent = relabel[c["section"]]
+            c["lead_in"] = by[parent]["text"]
+
+
+def compare(pdf, rows, clauses, structure):
+    """Return (every word kept once?, [(page, how a second program's reading differs)])."""
+    kept = Counter(t for c in clauses for t in tokens(c["text"])) + Counter(t for r in structure for t in tokens(r.text))
+    whole, differ = Counter(t for r in rows for t in tokens(r.text)) == kept, []
+    for n, other in enumerate(poppler_pages(pdf, max(r.page for r in rows)), 1):
+        ours = "\n".join(r.text for r in rows if r.page == n)
+        for what, read in (("numbers", lambda t: Counter(NUMBER.findall(t.translate(PLAIN)))), ("letters", letters)):
+            a, b = read(ours), read(other)
+            if a != b:
+                differ.append((n, f"{what} only in ours: {' '.join(sorted((a - b).elements()))[:120] or 'none'}; "
+                                  f"only in the other: {' '.join(sorted((b - a).elements()))[:120] or 'none'}"))
+    return whole, differ
+
+
+def records(doc, clauses):
+    return [{"id": f"{doc['doc_id']}:{c['section']}", "doc_id": doc["doc_id"], "version": doc["version"], "staff_group": doc["staff_group"],
+             "in_force": doc["in_force"], "label": LABELS.get(doc["doc_id"], ""), **c, "checked_by_person": False, "checked_by_ai": False}
+            for c in clauses]
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    with open(ROOT / "data" / "manifest.csv", encoding="utf-8") as f:
+        documents = {d["doc_id"]: d for d in csv.DictReader(f)}
+    report, ok = ["# Checks on the other documents", "", "Made by `src/more_clauses.py`. Stays on this laptop.", ""], True
+    for doc_id, make in HEADINGS.items():
+        pdf = ROOT / "data" / "raw" / f"{doc_id}.pdf"
+        if hashlib.sha256(pdf.read_bytes()).hexdigest() != documents[doc_id]["sha256"]:
+            sys.exit(f"{pdf.name} does not match its checksum in data/manifest.csv")
+        rows = read_rows(pdf)
+        clauses, structure = split(rows, make(), FOOTER.get(doc_id))
+        finish(clauses, SAMPLES.get(doc_id, ()), FRONT.get(doc_id, ()), RELABEL.get(doc_id, {}))
+        whole, differ = compare(pdf, rows, clauses, structure)
+        out = records(documents[doc_id], clauses)
+        ids = Counter(r["id"] for r in out)
+        ok &= whole and max(ids.values()) == 1
+        (OUT / f"{doc_id}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out), encoding="utf-8", newline="\n")
+        size = sorted(len(c["text"]) for c in clauses)
+        report += [f"## {doc_id}", "", f"- Clauses: {len(out)} {dict(Counter(c['kind'] for c in clauses))}; median {size[len(size) // 2]} characters, longest {size[-1]}",
+                   f"- Every word kept exactly once: **{'yes' if whole else 'NO'}**",
+                   f"- Pages where a second program read something else: {len({n for n, _ in differ})}"] + [f"  - p{n}: {d}" for n, d in differ] + [""]
+    (OUT / "check.md").write_text("\n".join(report), encoding="utf-8", newline="\n")
+    print("\n".join(report))
+    sys.exit(0 if ok else "FAILED: words were lost or repeated, or two clauses share a label")
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    main()

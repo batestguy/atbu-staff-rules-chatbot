@@ -8,11 +8,13 @@ As of 2026-12-26: 10 PDFs from the ATBU website, all `unconfirmed` and `pending`
 (`cos-senior-2017`, `cos-junior-2017`) are split into clauses. `src/clauses.py` writes `processed/clauses.jsonl` and
 `processed/check.md`; `src/review_page.py` writes `processed/review.html`, the page for checking numbers by eye.
 
-Next (stage 5 of the plan): six more documents, `guidelines-pg-2025`, `policy-ai`, `policy-research-ethics`, `policy-ip`, `policy-ict` and
-`laws-establishment`. They go to new files, so the checks on the staff rules stay. The two drafts are never used.
+Stage 5 of the plan adds six more documents, in new files, so the checks on the staff rules stay. `src/more_clauses.py` writes
+`processed/more/<document>.jsonl` and `processed/more/check.md`: `guidelines-pg-2025` and `policy-ai` are done, unchecked by any judge.
+`policy-research-ethics`, `policy-ip`, `policy-ict` and `laws-establishment` are scans: `src/read_scans.py` writes a first reading and the
+page pictures to `processed/scans/`. The two drafts are never used.
 
 Who checked a clause: `checked_by_person` is true only where the owner compared it with the PDF. From 2026-12-27 AI checks are recorded
-in `checked_by_ai` (new documents only so far; the field does not exist yet).
+in `checked_by_ai` (new documents only; false everywhere so far).
 
 ## Manifest: `data/manifest.csv` (committed; metadata only)
 

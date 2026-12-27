@@ -1,7 +1,14 @@
 # Local environment: .venv in this folder (Python 3.12.13). Never used for training.
 # Steps to recreate it: README.md, "Set up".
-# Search, LangGraph and text-recognition packages are added, pinned, when each part is built (docs/PLAN.md, stages 4, 5 and 8).
+# LangGraph and the DeepSeek client are added, pinned, when that part is built (docs/PLAN.md, stage 8).
 huggingface-hub==2.8.0
 gradio==6.34.0
 pytest==9.2.0
 pymupdf==1.28.2
+# Search (src/search.py). tokenizers 1.x has a different interface, so stay below it
+numpy==2.5.5
+onnxruntime==1.32.0
+tokenizers==0.23.3
+# Reading the scanned documents (src/read_scans.py)
+rapidocr-onnxruntime==1.4.4
+opencv-python==5.1.0.95

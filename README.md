@@ -9,10 +9,11 @@ every explanation. Three parts work together:
 
 Without internet, the phone app uses the search and the fine-tuned model alone.
 
-**Status (2026-12-27): design approved, search not built yet.** Done: the two staff rules are split into 800 clauses, 150 test questions are
+**Status (2026-12-27): search built, not yet good enough.** For 79.1% of 1,443 questions that AI wrote from the staff
+rules, it finds every needed rule in its first 5; the goal is 95%. Real questions may be harder. Done: the two staff rules are split into 800 clauses, 150 test questions are
 locked, and two first models are trained and kept private. The one that is handed the rule (Reader) did much better on practice questions
 than the one that answers from memory. Neither has been compared with the untrained model, so this does not show that training helped.
-Not built: the search, the DeepSeek and LangGraph part, the web page and the phone app. Permission not given. Nothing released.
+Not built: the DeepSeek and LangGraph part, the web page and the phone app. Permission not given. Nothing released.
 Next steps: [docs/HANDOFF.md](docs/HANDOFF.md).
 This repository contains no ATBU text. The only thing online is a speed trial of the untrained models:
 <https://huggingface.co/spaces/JBZABC/small-model-speed-trial>
@@ -35,7 +36,7 @@ The design, the locked decisions, the gates and the release bar are in [docs/PLA
 |---|---|
 | `trial/` | Early speed trial of the untrained models on a phone and a free web host |
 | `data/` | Document manifest. PDFs and extracted text stay on the laptop |
-| `src/` | `clauses.py` splits the PDFs into clauses; `review_page.py` makes the page for checking them by eye; `merge_checks.py` records the checks; `check_questions.py`, `question_page.py` and `lock_questions.py` do the same for the test questions and lock them; `check_training.py`, `build_training.py` and `sample_page.py` check, build and sample the training examples; `prepare_run.py` sets up one training run. To come: `search.py` and `score_search.py` (RAG), `manager.py` (DeepSeek), `graph.py` (LangGraph) |
+| `src/` | `clauses.py` splits the PDFs into clauses; `review_page.py` makes the page for checking them by eye; `merge_checks.py` records the checks; `check_questions.py`, `question_page.py` and `lock_questions.py` do the same for the test questions and lock them; `check_training.py`, `build_training.py` and `sample_page.py` check, build and sample the training examples; `prepare_run.py` sets up one training run. `search.py` and `score_search.py` are the RAG part; `more_clauses.py`, `read_scans.py`, `compare_readings.py` and `scan_judge.py` prepare the other documents. To come: `manager.py` (DeepSeek), `graph.py` (LangGraph) |
 | `tests/` | Tests of the splitter and the checks, on invented rules |
 | `notebooks/` | Colab training notebooks |
 | `eval/` | Locked tests, saved answers, scoring |
@@ -51,6 +52,7 @@ uv python install 3.12.13 --no-bin --no-registry
 uv venv --managed-python --python 3.12.13 .venv
 uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 .venv\Scripts\python.exe -m pytest
+.venv\Scripts\hf.exe download BAAI/bge-small-en-v1.5 onnx/model.onnx tokenizer.json --revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a --local-dir models/bge-small-en-v1.5    # for the search
 ```
 
 The online version will need a DeepSeek key in the environment variable `DEEPSEEK_API_KEY`. DeepSeek charges by use. Never put the key in a file here.

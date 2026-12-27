@@ -1,0 +1,164 @@
+"""Find the rules that answer a question: word search and meaning search, merged by rank. This is the RAG part.
+
+    .venv\\Scripts\\python.exe src\\search.py "How many days of casual leave do I get?"
+
+Word search is BM25. Meaning search compares vectors from bge-small-en-v1.5 (models/bge-small-en-v1.5, runs on the processor).
+The phone app must give the same rules, so keep every step here simple enough to copy. How well it does: src/score_search.py.
+"""
+import hashlib
+import json
+import math
+import re
+import sys
+from collections import Counter, defaultdict
+
+import numpy as np
+
+from check_questions import ROOT
+
+PROCESSED = ROOT / "data" / "processed"
+MODEL = ROOT / "models" / "bge-small-en-v1.5"      # BAAI/bge-small-en-v1.5, revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a, MIT
+ASK = "Represent this sentence for searching relevant passages: "      # bge's own words before a question, never before a rule
+STOP = set("a an and are as at be by can do does for from get have how i if in is it many me much my of on or our the they to up we "
+           "what when who will with you your".split())
+K1, B = 1.2, 0.75
+RRF = 60            # the usual constant for merging by rank
+DEPTH = 50          # how far down each list the merge looks
+MAX_TOKENS = 512
+
+
+def stem(word):
+    """day and days, leave, leaves and leaving, duty and duties come out the same."""
+    if word.endswith("ies") and len(word) > 4:
+        word = word[:-3] + "y"
+    elif word.endswith("s") and len(word) > 3 and not word.endswith(("ss", "us", "is")):
+        word = word[:-1]
+    for end in ("ing", "ed"):
+        if word.endswith(end) and len(word) - len(end) > 3:
+            word = word[:-len(end)]
+    return word[:-1] if word.endswith("e") and len(word) > 3 else word
+
+
+def terms(text):
+    return [stem(w) for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOP]
+
+
+def searched_text(clause):
+    """What a rule is found by: its titles and the words it depends on, as well as its own."""
+    return " ".join(clause.get(k) or "" for k in ("chapter_title", "section_title", "lead_in", "text"))
+
+
+def query(user_turns):
+    """A follow-up such as 'and for junior staff?' means nothing alone, so search everything the user has said in this chat."""
+    return " ".join(user_turns)
+
+
+def can_be_shown(clause):
+    return clause["kind"] in ("clause", "table") and not clause["off_page"] and not clause.get("doubtful")
+
+
+class WordSearch:
+    def __init__(self, texts):
+        counts = [Counter(terms(t)) for t in texts]
+        sizes = [sum(c.values()) for c in counts]
+        mean, seen = sum(sizes) / len(sizes), Counter(w for c in counts for w in c)
+        self.weights = defaultdict(list)
+        for i, c in enumerate(counts):
+            for w, n in c.items():
+                rarity = math.log(1 + (len(texts) - seen[w] + 0.5) / (seen[w] + 0.5))
+                self.weights[w].append((i, rarity * n * (K1 + 1) / (n + K1 * (1 - B + B * sizes[i] / mean))))
+
+    def ranked(self, question, depth=DEPTH):
+        scores = Counter()
+        for w in sorted(set(terms(question))):
+            for i, x in self.weights.get(w, ()):
+                scores[i] += x
+        return [i for i, _ in sorted(scores.items(), key=lambda s: (-round(s[1], 9), s[0]))[:depth]]
+
+
+class Embedder:
+    """bge-small through onnxruntime: the first position of the last layer, scaled to length 1."""
+
+    def __init__(self, folder=MODEL, threads=2):
+        import onnxruntime
+        from tokenizers import Tokenizer
+        options = onnxruntime.SessionOptions()
+        options.intra_op_num_threads = threads
+        self.model = onnxruntime.InferenceSession(str(folder / "onnx" / "model.onnx"), options, providers=["CPUExecutionProvider"])
+        self.tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+        self.tokenizer.enable_truncation(MAX_TOKENS)
+        self.tokenizer.enable_padding(pad_id=0, pad_token="[PAD]")
+        # Names the vectors made by this model in this way, so another model or setting never gets them by mistake
+        self.label = "first-" + str(MAX_TOKENS) + "-" + hashlib.sha256((folder / "onnx" / "model.onnx").read_bytes()).hexdigest()[:12]
+        self.inputs = {i.name for i in self.model.get_inputs()}
+
+    def __call__(self, texts, batch=16):
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))      # like lengths together, so little time goes on padding
+        out = [None] * len(texts)
+        for at in range(0, len(order), batch):
+            some = order[at:at + batch]
+            coded = self.tokenizer.encode_batch([texts[i] for i in some])
+            feed = {"input_ids": [c.ids for c in coded], "attention_mask": [c.attention_mask for c in coded],
+                    "token_type_ids": [c.type_ids for c in coded]}
+            first = self.model.run(None, {k: np.array(v, dtype=np.int64) for k, v in feed.items() if k in self.inputs})[0][:, 0]
+            for i, v in zip(some, first / np.linalg.norm(first, axis=1, keepdims=True)):
+                out[i] = v
+        return np.array(out, dtype=np.float32)
+
+
+def cached_vectors(texts, embed, folder, label="rules"):
+    """Vectors take a while to make, so keep them, under a name that changes when the model, its settings or any wording does."""
+    key = hashlib.sha256("\0".join([embed.label, *texts]).encode("utf-8")).hexdigest()[:16]
+    path = folder / f"{label}-{key}.npy"
+    if not path.exists():
+        folder.mkdir(parents=True, exist_ok=True)
+        np.save(path, embed(texts))
+    return np.load(path)
+
+
+def merge(*lists, k=RRF):
+    """Reciprocal rank fusion: a rule scores 1/(k + place) in each list. Equal scores keep the order of the first list."""
+    scores = defaultdict(float)
+    for ranked in lists:
+        for place, i in enumerate(ranked, 1):
+            scores[i] += 1 / (k + place)
+    return sorted(scores, key=lambda i: -scores[i])
+
+
+class Search:
+    """words, meaning or both. Give an embedder only when meaning is wanted."""
+
+    def __init__(self, clauses, embed=None, vectors=None):
+        self.clauses = [c for c in clauses if can_be_shown(c)]
+        texts = [searched_text(c) for c in self.clauses]
+        self.words, self.embed = WordSearch(texts), embed
+        self.vectors = None if embed is None else embed(texts) if vectors is None else vectors(texts, embed)
+
+    def by_meaning(self, question, depth=DEPTH, asked=None):
+        asked = self.embed([ASK + question])[0] if asked is None else asked
+        return np.argsort(-(self.vectors @ asked), kind="stable")[:depth].tolist()
+
+    def ranked(self, question, how="both", asked=None):
+        lists = ([self.words.ranked(question)] if how != "meaning" else []) + ([self.by_meaning(question, asked=asked)] if how != "words" else [])
+        return merge(*lists)
+
+    def find(self, user_turns, n=5, how=None):
+        how = how or ("both" if self.embed else "words")
+        return [self.clauses[i] for i in self.ranked(query(user_turns), how)[:n]]
+
+
+def read_clauses(files=("clauses.jsonl",)):
+    return [json.loads(line) for f in files for line in (PROCESSED / f).read_text(encoding="utf-8").splitlines()]
+
+
+def open_search(files=("clauses.jsonl",)):
+    return Search(read_clauses(files), Embedder(), lambda texts, embed: cached_vectors(texts, embed, PROCESSED / "vectors"))
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    from prompts import name
+    for c in open_search().find(sys.argv[1:]):
+        print(name(c), "|", " ".join(c["text"].split())[:150])
