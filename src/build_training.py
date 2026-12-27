@@ -2,8 +2,10 @@
 
     .venv\\Scripts\\python.exe src\\build_training.py
 
-Reads data/processed/train_draft/{a,b,c}.jsonl and drop.json (examples taken out by a reviewer, with the reason).
+Reads data/processed/train_draft/*.jsonl (a to c staff rules, d to f the other documents) and drop.json (examples taken out by a reviewer,
+with the reason).
 Writes data/processed/train/: memory_*.jsonl and reader_*.jsonl hold the same examples; only the Reader is shown rules.
+Memory knows the staff rules only, so it gets none of the other documents.
 """
 import hashlib
 import json
@@ -17,6 +19,7 @@ from check_training import problems, rare, read_test, usable
 from prompts import MEMORY, READER, with_rules, with_source
 
 DRAFT, OUT = ROOT / "data" / "processed" / "train_draft", ROOT / "data" / "processed" / "train"
+PASSED = ROOT / "data" / "processed" / "train_judge" / "passed.json"      # written by src/judge_training.py
 SEED = 20261226
 PRACTICE = 120          # kept out of training, for choosing settings. The locked test is never used for that
 WRONG_RULES = 0.12      # share of extra Reader examples whose rules do not hold the answer
@@ -29,6 +32,11 @@ def on_a_test_topic(record, questions):
     asked = " ".join(record["questions"]).lower()
     topics = {w.lower() for q in questions if q["type"] == "not_covered" for w in q["searched"] if len(w) > 4}
     return record["kind"] == "not_covered" and any(re.search(r"(?<!\w)" + re.escape(t), asked) for t in topics)
+
+
+def must_be_judged(record):
+    """Two AI judges must have passed every example on the new documents, and every 'not covered' one, as a new document may cover it."""
+    return record["staff_group"] == "all" or record["kind"] == "not_covered" or any(not i.startswith("cos-") for i in record["clauses"])
 
 
 def nearest(question, pool, n):
@@ -78,7 +86,7 @@ def build(records, clauses, held_out, seed=SEED, practice=PRACTICE):
     rng.shuffle(records)
     sets = {}
     for part, some in (("practice", records[:practice]), ("train", records[practice:])):
-        sets[f"memory_{part}"] = [memory(r, clauses) for r in some]
+        sets[f"memory_{part}"] = [memory(r, clauses) for r in some if r["staff_group"] != "all"]
         sets[f"reader_{part}"] = [reader(r, clauses, pool, rng) for r in some]
         single = [r for r in some if r["clauses"] and len(r["questions"]) == 1]
         sets[f"reader_{part}"] += [wrong_rules(r, clauses, pool, rng) for r in rng.sample(single, int(WRONG_RULES * len(some)))]
@@ -87,12 +95,13 @@ def build(records, clauses, held_out, seed=SEED, practice=PRACTICE):
 
 
 def main():
-    clauses, (questions, held_out) = load()[1], off_limits()
-    records = [json.loads(line) for part in "abc" for line in (DRAFT / f"{part}.jsonl").read_text(encoding="utf-8").splitlines()]
+    clauses, (questions, held_out) = load("second")[1], off_limits()
+    records = [json.loads(line) for part in sorted(DRAFT.glob("*.jsonl")) for line in part.read_text(encoding="utf-8").splitlines()]
     drop = json.loads((DRAFT / "drop.json").read_text(encoding="utf-8"))
     unknown = set(drop) - {r["questions"][0] for r in records}
     if unknown:
         sys.exit(f"drop.json names examples that do not exist: {sorted(unknown)}")
+    passed = set(json.loads(PASSED.read_text(encoding="utf-8"))) if PASSED.exists() else set()
     found = problems(records, clauses, held_out, read_test(questions))
     bad = {n for n, _ in found}
     kept, why = [], Counter()
@@ -101,6 +110,8 @@ def main():
             why["taken out by a reviewer"] += 1
         elif n in bad:
             why["failed the checker"] += 1
+        elif must_be_judged(r) and r["questions"][0] not in passed:
+            why["not passed by two judges yet"] += 1
         elif on_a_test_topic(r, questions):
             why["'not covered' on a test topic"] += 1
         else:

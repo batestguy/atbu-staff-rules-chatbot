@@ -3,8 +3,9 @@
     .venv\\Scripts\\python.exe src\\score_search.py [--all] [--save label]
 
 The questions are all the kept training examples (data/processed/train/kept.jsonl), not only the 120 set aside for practice. AI wrote
-them from the rules, so they share words with the rules and flatter the search. The search has not been trained on them. --all searches all eight documents, not only the staff rules, to see what
-the others cost these staff questions. --save writes data/processed/search_scores/<label>.json with the figures, the settings and the
+them from the rules, so they share words with the rules and flatter the search. The search has not been trained on them.
+Without --all it searches the staff rules only and asks only the questions they answer. With --all it searches all eight documents, asks
+everything and gives the staff questions a row of their own. --save writes data/processed/search_scores/<label>.json with the figures, the settings and the
 checksums of what was used.
 """
 import hashlib
@@ -20,6 +21,11 @@ PLACES = (1, 3, 5, 8, 10, 20)
 GATE = 0.95         # docs/PLAN.md, at the number of rules the Reader is shown
 
 
+def books(record):
+    """The rows a question counts in, by document. The staff rules are one row."""
+    return {"staff rules" if i.startswith("cos-") else i.split(":")[0] for i in record["clauses"]}
+
+
 def shares(records, rank, places=PLACES):
     """rank gives rule ids, best first. Return {kind: {place: share with every needed rule shown}} and the misses at 5."""
     hits, missed = defaultdict(lambda: defaultdict(list)), []
@@ -27,7 +33,7 @@ def shares(records, rank, places=PLACES):
         found = rank(r)
         for k in places:
             ok = set(r["clauses"]) <= set(found[:k])
-            for kind in ("all", r["kind"]):
+            for kind in ("all", r["kind"], *books(r)):
                 hits[kind][k].append(ok)
             if k == 5 and not ok:
                 missed.append({"questions": r["questions"], "kind": r["kind"], "needed": r["clauses"], "found": found[:5]})
@@ -58,12 +64,12 @@ def why(missed, clauses):
 
 
 def row(name, s):
-    return f"  {name:<26}{s['questions']:>5}  " + "  ".join(f"{k}: {s[k]:6.1%}" for k in PLACES)
+    return f"  {name:<28}{s['questions']:>5}  " + "  ".join(f"{k}: {s[k]:6.1%}" for k in PLACES)
 
 
 def main():
     records = [json.loads(line) for line in KEPT.read_text(encoding="utf-8").splitlines()]
-    records = [r for r in records if r["clauses"]]
+    records = [r for r in records if r["clauses"] and ("--all" in sys.argv or books(r) == {"staff rules"})]
     single, chats = [r for r in records if len(r["questions"]) == 1], [r for r in records if len(r["questions"]) > 1]
     embed, folder = Embedder(threads=4), PROCESSED / "vectors"
     search = Search(read_clauses(documents("--all" not in sys.argv)), embed, lambda t, e: cached_vectors(t, e, folder))
@@ -80,12 +86,14 @@ def main():
         report[how], missed = shares(single, rank)
         report[how]["chats, last message only"] = shares(chats, lambda r: rank(r, r["questions"][-1]))[0]["all"]
         report[how]["chats, all messages"] = shares(chats, rank)[0]["all"]
+        report[how]["THE GATE: singles and chats"] = shares(records, rank)[0]["all"]
         print(f"\n{how}: share of questions with every needed rule in the first ...")
         for name, s in report[how].items():
             print(row(name, s))
     instead = why(missed, search.clauses)
     print(f"\nboth: {len(missed)} single questions missed at 5; shown instead: {instead}")
-    print("rules from other documents among the first 5 of a missed question:", sum(not i.startswith("cos-") for m in missed for i in m["found"]), "of", 5 * len(missed))
+    staff = [m for m in missed if books({"clauses": m["needed"]}) == {"staff rules"}]
+    print("rules from the other documents among the first 5 of a missed staff question:", sum(not i.startswith("cos-") for m in staff for i in m["found"]), "of", 5 * len(staff))
     print("needed rules missed most often at 5, both:", Counter(i for m in missed for i in m["needed"] if i not in m["found"]).most_common(6))
     if "--save" in sys.argv:
         out = PROCESSED / "search_scores"

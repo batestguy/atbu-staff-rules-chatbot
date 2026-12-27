@@ -7,7 +7,8 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stages: 4 (search built: 79.1% at 5 rules on the staff rules, 77.1% with all eight documents, gate 95%) and 7 (new examples and search tuning, not started).** Stages 5 and 6 are done. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
+**Current stage: 7 (new examples and search tuning; stage 4's search is built: 74.6% at 5 rules on 2,091 practice questions, gate 95%).** Training bge-small
+raised staff questions from 76.5% to 83.1% in first trials; nothing trained is in use yet. Stages 5 and 6 are done. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
 (`eval/test_lock.json`, `eval/test_lock_2.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
 confirmed as in force and permission is pending. Never use the two drafts as rules.
@@ -53,6 +54,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 .venv\Scripts\python.exe src\merge_checks.py my_checks.json                  # owner's marks into the clauses
 .venv\Scripts\python.exe src\search.py "a question"                          # the rules the search finds
 .venv\Scripts\python.exe src\score_search.py                                 # how often it finds them
+.venv\Scripts\python.exe src\tune_search.py make|score <run>                 # training the search on Colab
 .venv\Scripts\python.exe src\more_clauses.py                                 # the other documents to clauses
 .venv\Scripts\python.exe src\scan_clauses.py                                 # the scanned ones, from the settled text
 .venv\Scripts\python.exe src\check_split.py policy-ai                        # sheet for an AI to check them against the page
@@ -109,6 +111,9 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
   `run_on_colab.sh train <name>`. Runs are never overwritten. Free Colab gives one machine at a time.
 - The Colab access pass dies after an hour; `renew_colab_pass.py` renews it and can take back a machine the CLI has dropped. Do that before
   retraining anything. `src/plot_curves.py <runs>` draws the learning curves; `src/score_practice.py` gives rough practice scores.
+- `src/judge_training.py` has two AI judges check the examples for the new documents; `src/build_training.py` leaves out what they have not passed.
+- `src/tune_search.py make <run>`, `run_on_colab.sh tune_search <run>`, `src/tune_search.py score <run>` train and score the search model in 5 parts.
+  Rules kept out for a locked test are never used in it, not even as wrong examples.
 - `src/prompts.py` holds the instructions to the model. Training, testing, web and phone must use those exact words.
 - Examples a judge rejects go in `data/processed/train_draft/drop.json` with the reason. Never tune on the locked test.
 - `prove_setup.ipynb` holds invented rules only. It must reach 20 of 20 before any ATBU training.

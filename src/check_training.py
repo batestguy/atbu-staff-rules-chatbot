@@ -1,15 +1,16 @@
-"""Check drafted training examples against the clauses and the locked tests.
+"""Check drafted training examples against the clauses of all eight documents and the locked tests.
 
     .venv\\Scripts\\python.exe src\\check_training.py data\\processed\\train_draft\\a.jsonl [more files]
 
 Says which line has which problem. It never prints a test question, only that a line is too close to one.
 One JSON object per line: kind, staff_group, clauses, questions, answers, worked_out (numbers the writer calculated).
+staff_group is senior, junior or both for the staff rules, all for the other documents. An example that compares the two keeps the staff group.
 """
 import json
 import sys
 from collections import Counter
 
-from check_questions import load, numbers, off_limits, words
+from check_questions import COPIED, load, numbers, off_limits, words
 
 KINDS = {"fact", "situation", "compare", "clarify", "follow_up", "not_covered"}
 COMMON = set("a an and are as at be by can do does for from get have how i if in is it many me much my of on or our the they to "
@@ -65,6 +66,8 @@ def problems(records, clauses, held_out, test):
             continue
         cited = [clauses[i] for i in r["clauses"]]
         groups = {c["staff_group"] for c in cited}
+        if len(groups) > 1:
+            groups -= {"all"}
         if groups != ({"senior", "junior"} if r["staff_group"] == "both" else {r["staff_group"]}):
             bad(f"is for {r['staff_group']} staff but uses {sorted(groups)} rules")
         source = " ".join(f"{c['lead_in']} {c['text']} {c['section']}" for c in cited)
@@ -72,6 +75,9 @@ def problems(records, clauses, held_out, test):
             - numbers(" ".join(r.get("worked_out", [])))
         if extra:
             bad(f"numbers not in the clause: {sorted(extra)}")
+        copied = runs(" ".join(r["questions"]), COPIED) & set().union(*(runs(f"{c['lead_in']} {c['text']}", COPIED) for c in cited))
+        if copied:
+            bad(f"question copies the clause: {' '.join(min(copied))}")
     return found
 
 
@@ -80,7 +86,7 @@ def read_test(questions):
 
 
 def main():
-    clauses, (questions, held_out) = load()[1], off_limits()
+    clauses, (questions, held_out) = load("second")[1], off_limits()
     test, failed = read_test(questions), False
     for path in sys.argv[1:]:
         records = [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]

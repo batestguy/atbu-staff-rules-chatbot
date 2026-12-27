@@ -91,3 +91,33 @@ def test_every_document_has_a_name_a_reader_can_look_up():
     assert name({**place, "doc_id": "cos-junior-2017", "section": "App. II"}) == "Junior staff rules, section App. II, page 9"
     assert name({**place, "doc_id": "laws-establishment", "section": "First Schedule 3(2)"}) == "ATBU Act, First Schedule 3(2), page 9"
     assert name({**place, "doc_id": "policy-ict", "section": "2.1.1", "printed_page": 45}) == "ICT policy 2021-2025, section 2.1.1, page 9 (printed page 45)"
+
+
+def test_the_other_documents_are_for_everyone_and_may_be_compared_with_a_staff_rule():
+    rules = {**RULES, "p:1": {**RULES["s:1.A"], "id": "p:1", "doc_id": "policy-ai", "staff_group": "all"}}
+    check = lambda **change: [what for _, what in problems([{**GOOD, **change}], rules, HELD, TEST)]
+    assert check(staff_group="all", clauses=["p:1"]) == [] == check(clauses=["s:1.A", "p:1"])
+    assert "is for senior staff but uses ['all'] rules" in check(clauses=["p:1"])
+    assert "is for all staff but uses ['senior'] rules" in check(staff_group="all")
+
+
+def test_a_question_in_the_words_of_the_rule_is_caught():
+    text = " ".join(RULES["s:1.A"]["text"].split()[:7])
+    assert any("question copies the clause" in what for _, what in problems([{**GOOD, "questions": [text + "?"]}], RULES, HELD, TEST))
+
+
+def test_memory_gets_only_the_staff_rules():
+    from build_training import build
+    rules = {**{k: {**c, "chapter": k} for k, c in RULES.items() if k != "s:pay"},
+             "p:1": {**RULES["s:1.A"], "id": "p:1", "doc_id": "policy-ai", "staff_group": "all", "chapter": "9"},
+             **{f"s:{n}.A": {**RULES["s:1.A"], "id": f"s:{n}.A", "chapter": str(n), "text": "Bells ring at noon."} for n in (5, 6)}}
+    records = [{**GOOD, "questions": [f"May I read book {n}?"]} for n in range(6)] + [{**GOOD, "staff_group": "all", "clauses": ["p:1"]}]
+    sets = build(records, rules, HELD, practice=3)
+    assert len(sets["memory_practice"]) + len(sets["memory_train"]) == 6
+
+
+def test_new_documents_and_uncovered_questions_need_the_judges():
+    from build_training import must_be_judged
+    assert not must_be_judged({**GOOD, "clauses": ["cos-senior-2017:1.A"]})
+    assert must_be_judged({**GOOD, "clauses": ["cos-senior-2017:1.A", "policy-ai:1"]})
+    assert must_be_judged({**GOOD, "kind": "not_covered", "clauses": []}) and must_be_judged({**GOOD, "staff_group": "all"})
