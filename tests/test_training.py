@@ -8,7 +8,7 @@ from check_training import problems, read_test
 
 RULES = copy.deepcopy(CLAUSES)
 for c in RULES.values():
-    c["chapter"] = "1"
+    c.update(chapter="1", doc_id="cos-senior-2017")
 RULES["s:pay"] = {**RULES["s:1.A"], "id": "s:pay", "section": "App. IA(1)", "chapter": "App. IA"}
 TEST = read_test([{"questions": ["How long is a reading day for ferry crews?"]}])
 GOOD = {"kind": "fact", "staff_group": "senior", "clauses": ["s:1.A"], "questions": ["Do I get time off to read books?"],
@@ -83,3 +83,11 @@ def test_the_owner_sees_a_random_sample_and_more_than_five_wrong_fails():
     saved["stamp"] = "another page"
     with pytest.raises(ValueError):
         result()
+
+
+def test_every_document_has_a_name_a_reader_can_look_up():
+    from prompts import name
+    place = {"page_start": 9}
+    assert name({**place, "doc_id": "cos-junior-2017", "section": "App. II"}) == "Junior staff rules, section App. II, page 9"
+    assert name({**place, "doc_id": "laws-establishment", "section": "First Schedule 3(2)"}) == "ATBU Act, First Schedule 3(2), page 9"
+    assert name({**place, "doc_id": "policy-ict", "section": "2.1.1", "printed_page": 45}) == "ICT policy 2021-2025, section 2.1.1, page 9 (printed page 45)"

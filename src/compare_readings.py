@@ -7,6 +7,7 @@ First reading: scans/<document>/pNN.json, by text recognition. Second: scans_sec
 Differences go to scans_second/<document>/differences.json. The judge, who sees the picture, writes judged.json: {number: {"right": the
 printed words, "sure": true or false}}. The final text (final/pNN.txt) is the second reading with those words put in. Words the judge is not
 sure of are marked ⟦so⟧, and src/more_clauses.py sets any clause that holds one aside as doubtful.
+Words left in doubt can be looked at once more: settled.json holds [[page, the text with its ⟦ ⟧ marks, the printed text], ...].
 A slip is settled without the judge: the first reading has letters that make no known word, the second has known words that look nearly the
 same, and neither has a digit or a single-letter label. Everything else goes to the judge.
 Spaces, line breaks, capitals and most punctuation do not count as differences; decimal points and % do.
@@ -109,6 +110,16 @@ def apply(text, some):
     return re.sub(r"(\S+)\s*\[\?\]", r"⟦\1⟧", text).replace("[unreadable]", "⟦unreadable⟧")
 
 
+def settle(text, page, settled):
+    """Take away the marks from words that were looked at again on the picture."""
+    for where, marked, right in settled:
+        if where == page:
+            if text.count(marked) != 1 or "⟦" not in marked:
+                raise ValueError(f"{page}: {marked!r} is there {text.count(marked)} times")
+            text = text.replace(marked, right)
+    return text
+
+
 def main():
     doc, folder = sys.argv[1], SECOND / sys.argv[1]
     if "--apply" in sys.argv:
@@ -118,11 +129,14 @@ def main():
         if missing:
             sys.exit(f"not judged yet: {missing}")
         (folder / "final").mkdir(exist_ok=True)
+        again = folder / "settled.json"
+        settled = json.loads(again.read_text(encoding="utf-8")) if again.exists() else []
         for path in sorted(folder.glob("p*.txt")):
             some = [(d["start"], d["end"], judged[str(d["n"])]["right"], judged[str(d["n"])]["sure"]) for d in found if d["page"] == path.stem and not d["slip"]]
-            (folder / "final" / path.name).write_text(apply(path.read_text(encoding="utf-8"), some), encoding="utf-8", newline="\n")
+            (folder / "final" / path.name).write_text(settle(apply(path.read_text(encoding="utf-8"), some), path.stem, settled), encoding="utf-8", newline="\n")
         asked = [judged[str(d["n"])] for d in found if not d["slip"]]
-        sys.exit(f"{len(asked)} decisions applied; {sum(not j['sure'] for j in asked)} not sure")
+        print(f"{doc}: {len(asked)} decisions applied; {sum(not j['sure'] for j in asked)} not sure; {len(settled)} doubts settled by a second look")
+        return
     found, letters_read, known = [], 0, vocabulary()
     for path in sorted(folder.glob("p*.txt")):
         second = path.read_text(encoding="utf-8")

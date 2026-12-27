@@ -60,3 +60,13 @@ def test_planted_items_have_two_wrong_choices_and_the_judge_must_read_the_page()
     assert mark(key, lazy)[0] == []
     with pytest.raises(ValueError):
         mark(key, {})
+
+
+def test_a_doubt_is_settled_only_where_it_stands():
+    import pytest
+
+    from compare_readings import settle
+    assert settle("ring ⟦5O⟧ bells", "p02", [["p02", "⟦5O⟧", "50"], ["p03", "⟦x⟧", "y"]]) == "ring 50 bells"
+    for wrong in ("⟦51⟧", "bells"):
+        with pytest.raises(ValueError):
+            settle("ring ⟦5O⟧ bells", "p02", [["p02", wrong, "50"]])

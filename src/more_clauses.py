@@ -17,7 +17,7 @@ from clauses import MAX_LEAD_IN, NUMBER, PLAIN, ROOT, kind_of, letters, poppler_
 
 OUT = ROOT / "data" / "processed" / "more"
 # Shown on every card for the document, with "not confirmed as in force"
-LABELS = {"guidelines-pg-2025": "mainly about students", "policy-ai": "Senate approval not shown",
+LABELS = {"guidelines-pg-2025": "mainly about students", "policy-ai": "Senate approval not shown", "policy-ip": "date of Senate approval left blank",
           "policy-ict": "printed period has ended", "laws-establishment": "later amendments not checked"}
 
 
@@ -125,7 +125,7 @@ def add_lead_ins(clauses):
         parent = by.get(re.sub(r"\([^()]*\)( p\d+)?$", "", c["section"]))
         if parent and parent is not c and len(parent["text"]) > MAX_LEAD_IN and parent["section"][0].isdigit():
             brings_in = last_sentence(parent["text"])
-            if brings_in.endswith(":") and brings_in not in c["lead_in"]:
+            if brings_in.endswith((":", "—")) and brings_in not in c["lead_in"]:
                 c["lead_in"] = "\n".join(t for t in (c["lead_in"], brings_in) if t)
 
 
@@ -157,10 +157,25 @@ def compare(pdf, rows, clauses, structure):
     return whole, differ
 
 
+def fingerprint(record):
+    """Changes when anything a reader sees changes, so an AI check holds only for the exact record that was checked."""
+    return hashlib.sha256(json.dumps([record[k] for k in ("id", "kind", "lead_in", "text", "page_start", "page_end")], ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def ai_checked():
+    """What src/check_split.py recorded: the fingerprints of the records an AI compared with the page and found right."""
+    path = OUT / "ai_checks.json"
+    return set(json.loads(path.read_text(encoding="utf-8"))) if path.exists() else set()
+
+
 def records(doc, clauses):
-    return [{"id": f"{doc['doc_id']}:{c['section']}", "doc_id": doc["doc_id"], "version": doc["version"], "staff_group": doc["staff_group"],
-             "in_force": doc["in_force"], "label": LABELS.get(doc["doc_id"], ""), **c, "checked_by_person": False, "checked_by_ai": False}
-            for c in clauses]
+    done = ai_checked()
+    out = [{"id": f"{doc['doc_id']}:{c['section']}", "doc_id": doc["doc_id"], "version": doc["version"], "staff_group": doc["staff_group"],
+            "in_force": doc["in_force"], "label": LABELS.get(doc["doc_id"], ""), **c, "checked_by_person": False, "checked_by_ai": False}
+           for c in clauses]
+    for r in out:
+        r["checked_by_ai"] = fingerprint(r) in done
+    return out
 
 
 def main():
