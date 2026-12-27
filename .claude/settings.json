@@ -5,6 +5,8 @@
     "PIP_CACHE_DIR": "D:\\ATBUDocumentsChatbotModelFinetune\\.cache\\pip",
     "HF_HUB_CACHE": "D:\\ATBUDocumentsChatbotModelFinetune\\.cache\\huggingface\\hub",
     "HF_XET_CACHE": "D:\\ATBUDocumentsChatbotModelFinetune\\.cache\\huggingface\\xet",
-    "GRADIO_TEMP_DIR": "D:\\ATBUDocumentsChatbotModelFinetune\\.tmp\\gradio"
+    "GRADIO_TEMP_DIR": "D:\\ATBUDocumentsChatbotModelFinetune\\.tmp\\gradio",
+    "LANGSMITH_TRACING": "false",
+    "LANGCHAIN_TRACING_V2": "false"
   }
 }

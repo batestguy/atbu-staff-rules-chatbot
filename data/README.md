@@ -1,11 +1,18 @@
 # Data
 
 `raw/` (PDFs as received) and `processed/` (extracted clauses) are ignored by git.
-Nothing from ATBU is committed until written permission is on file.
+Nothing from ATBU is committed until written permission is on file. The owner allowed rule text and practice questions to be sent to
+DeepSeek to build and test the manager (2026-12-27, `docs/PLAN.md`); that does not change the `permission` column.
 
 As of 2026-12-26: 10 PDFs from the ATBU website, all `unconfirmed` and `pending`. Only the two staff rules
 (`cos-senior-2017`, `cos-junior-2017`) are split into clauses. `src/clauses.py` writes `processed/clauses.jsonl` and
 `processed/check.md`; `src/review_page.py` writes `processed/review.html`, the page for checking numbers by eye.
+
+Next (stage 5 of the plan): six more documents, `guidelines-pg-2025`, `policy-ai`, `policy-research-ethics`, `policy-ip`, `policy-ict` and
+`laws-establishment`. They go to new files, so the checks on the staff rules stay. The two drafts are never used.
+
+Who checked a clause: `checked_by_person` is true only where the owner compared it with the PDF. From 2026-12-27 AI checks are recorded
+in `checked_by_ai` (new documents only so far; the field does not exist yet).
 
 ## Manifest: `data/manifest.csv` (committed; metadata only)
 

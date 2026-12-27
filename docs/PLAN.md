@@ -1,31 +1,137 @@
 # Plan and locked decisions
 
-Approved 2026-12-26. Change a locked item only by adding a dated note under "Changes".
+First approved 2026-12-26. Rewritten 2026-12-27, when the owner approved the design below. The release bar and the first test did not
+change. Change a locked item only by adding a dated note under "Changes".
+
+## The design
+
+**RAG finds the rules. The fine-tuned model explains them. LangGraph runs the online steps, with DeepSeek as the manager.**
+Picture: `docs/architecture.html`.
+
+```mermaid
+flowchart TD
+  U["Staff member asks<br>web, or phone with internet"] --> M
+  subgraph LG["LangGraph runs these steps"]
+    M["DeepSeek, the manager<br>understands the question and the chat"]
+    M -->|unclear| Q["Asks back: senior or junior?"]
+    subgraph RAG["RAG: finds the rules"]
+      L[("Rule library")] --> S["Our search<br>by words and by meaning"]
+      C["Source cards, shown first"]
+    end
+    M -->|searches| S
+    S -->|rules found, may search again| M
+    M -->|picks the rules| C
+    C -->|same rules| R["Fine-tuned Reader<br>writes the explanation"]
+    R --> K["Code check<br>is the named source one we showed?"]
+  end
+  Q --> U
+  K -->|yes| Y["Explanation and sources"]
+  K -->|no| N["Sources only, explanation hidden"]
+```
+
+Without internet the phone follows fixed steps with no DeepSeek and no LangGraph: question, search, source cards, Reader, code check.
+The web page uses the same fixed steps when DeepSeek is down or slow.
+
+| Part | What it does | What it must never do |
+|---|---|---|
+| **RAG** (`src/search.py`) | Word search and meaning search, merged by rank. Its rules appear as cards: exact words, document, section, page, status, link to ATBU's own PDF | Show a rule from a draft policy, or one still in doubt |
+| **Fine-tuning** (Reader, Qwen3.5-2B) | Teaches the model to read the rules it is given, explain them, name the one it used, and decline when none answers | Answer from memory. An answer without a source is not shown |
+| **DeepSeek** (manager, online only) | Turns the question and the chat into searches, searches again if needed, asks "senior or junior?", picks the rules | Write any part of the explanation, add a rule the search did not return, or use the internet |
+| **LangGraph** (`src/graph.py`) | Holds the steps, the limits and the way back to the fixed steps | Store chats. State stays in memory and goes when the chat ends. Tracing to LangSmith stays off |
+| **Code check** | Hides the explanation if its source was not shown. Marks a number found in neither the rule nor the question: "worked out by the assistant, check the rule" | Be skipped, online or offline |
+
+Limits on the manager, enforced by code and not by asking it nicely:
+
+- At most 3 searches a question. After 8 seconds, or on any error, the fixed steps take over.
+- It answers with rule ids only. Ids that the search did not return are thrown away.
+- Reader always gets 3 to 8 rules, topped up from the search if the manager picks fewer, because that is what it is trained on.
+- Reader is given the staff member's own words. The manager's rewording is used for searching only.
+- The key is read from `DEEPSEEK_API_KEY` on the server. It is never in the repository, a log, the web page or the phone app.
 
 ## Decisions
 
 | Topic | Decision |
 |---|---|
 | Users | University staff; open to anyone |
-| Method | Fine-tune and compare **Memory** (answers from what it learned) and **Reader** (is handed the clause) |
+| Method | RAG and fine-tuning together (Reader). Memory (answers from what it learned) stays only as a comparison, with no more training |
 | Model | Qwen3.5-2B (Apache 2.0). Backup for weak phones: Qwen3.5-0.8B |
-| Delivery | Web page and offline Android app, both from the start |
+| Manager | DeepSeek (`deepseek-flash`) through LangGraph. Part of the final product online, not an optional extra (owner, 2026-12-27) |
+| Delivery | Web page and Android app. A phone with internet goes through our server; without internet it runs everything on the phone |
 | Training | Google Colab only |
-| Answer checking | ~~The project owner alone~~ An AI judge checks all 150; the owner checks 35 (see Changes) |
-| Assumed | $0 budget, English only, no fixed deadline |
+| Documents | As many as possible: the two staff rules and six more (stage 5). The two draft policies stay out |
+| Checking | AI judges instead of the owner from 2026-12-27. The owner is asked only when there is no other way |
+| Money | No fixed budget. DeepSeek is paid for by use (see "Facts checked"); everything else is free |
+| Assumed | English only, no fixed deadline |
+
+### What may be sent to DeepSeek
+
+| Material | Allowed? |
+|---|---|
+| ATBU rule text and practice questions, to build and test the manager | Yes (owner, 2026-12-27) |
+| Questions, chats and the rules found, when staff use the finished product | Part of the approved design. The app must say so before the first question, and ask people not to type names or private details |
+| The locked test questions | **Not asked yet.** The final test of the online version needs it. Ask the owner first |
+| Anything else: marks, reviews, personal details, the draft policies | No |
+
+This is not permission to publish. Putting ATBU text, or a model trained on it, where the public can reach it still needs the owner's order.
 
 ## Stages
 
-1. **Set up.** Project, environment, early trial, letter to the Registry.
-2. **Documents.** Owner obtains PDFs, the version in force, and written permission.
-3. **Clauses.** One record per clause: document, version, staff group, chapter, section, page, exact text. Owner checks every number, date and amount against the PDF. Reuse `scripts/ocrlib.py`, `src/load.py`, `src/chunk.py` from `D:\NGORAG`.
-4. **Questions.** Test set of 150, checked and locked **before** the 1,500 to 3,000 training examples are written.
-5. **Train.** `notebooks/train_memory.ipynb`, `notebooks/train_reader.ipynb`; Unsloth LoRA in 16-bit, not 4-bit. Learn 20 examples perfectly first. Final setup repeated with 3 seeds. Export GGUF Q4_K_M.
-6. **Compare** A, B, C, D using the compact phone version. Interpretations marked blind.
-7. **Apps.** Gradio on ZeroGPU; Android from `mobile/` on branch `proto/langgraph-mobile` of `D:\NGORAG`, plus a llama.cpp engine.
-8. **Release** with results, limits and a dated version.
+1. **Set up.** Done, except the phone trial.
+2. **Staff rules and first test.** Done: 800 clauses; 150 test questions locked.
+3. **First training runs.** Done: Memory (weak) and Reader (strong when handed the rule). Both were trained before the search existed.
+4. **Search on the staff rules.** `src/search.py`: BM25 over text, titles and `lead_in`, plus `BAAI/bge-small-en-v1.5` (MIT; our Android
+   code already runs it), merged with reciprocal rank fusion. `google/embeddinggemma-2` and `Qwen3-Embedding-0.6B` are yardsticks; switch
+   only for a gain of at least 3 points. `src/score_search.py` gives the share of questions with every needed rule shown at 3, 5 and 8 rules.
+   Then the **untrained** 2B answers the practice questions with real search, to show early whether fine-tuning adds anything.
+5. **More documents**, listed below.
+6. **Second locked test, before any new training example.** 100 questions on the new documents: 40 direct, 20 on clauses kept out of training,
+   15 situations, 5 follow-ups, 20 not covered. Two fresh AI judges, then the lock. The first 150 are not touched.
+7. **Training examples and search tuning.** 1,000 to 1,500 new examples through the existing checker, judges and `drop.json`. bge-small is
+   fine-tuned on Colab with question and rule pairs, and scored on rules it never trained on (5 parts, near-identical senior and junior rules in
+   the same part). Kept only if it beats the original. If search is still short, in order: 8 rules instead of 5; everyday phrasings stored
+   with each rule; a small re-ranking model.
+8. **Manager.** `src/graph.py` (LangGraph) and `src/manager.py` (DeepSeek), on the practice questions, against the fixed steps.
+   It comes before Reader is retrained, so Reader can be tried on the rules that the manager really picks.
+   Ideas to reuse: `proto_agents/` on branch `proto/langgraph-mobile` of `D:\NGORAG`.
+9. **Retrain Reader on what search really returns.** 3 to 8 rules in random order, for answers and declines alike, so the count gives nothing
+   away. About 1 in 4 examples lacks the right rule and must decline; a near-identical rule from the other book does not count as "missing".
+   `clarify` examples show the rules for both staff groups. Clauses kept out for either test never appear. Practice runs first (2 passes,
+   seed 3407), then the chosen setup with 3 seeds. Export GGUF Q4_K_M.
+10. **Final test, once.** Versions below.
+11. **Web and phone.** `web/`: Gradio over the LangGraph steps, on this laptop only until the owner orders otherwise. `mobile/`: copied from
+    `proto/langgraph-mobile`, plus a llama.cpp engine; talks to our server when online, runs the fixed steps in airplane mode.
+12. **Release** with results, limits and a dated version, after the owner's order.
 
-### Test set (locked before training)
+### Documents to add (stage 5)
+
+| Document | Pages | Work | Label on every card |
+|---|---|---|---|
+| Postgraduate regulations 2025 | 79 | has text | mainly about students |
+| AI policy | 15 | has text | Senate approval not shown |
+| Research ethics 2022 | 40 | scan | |
+| Intellectual property 2022 | 62 | scan | |
+| ICT policy 2021-2025 | 27 | mostly scan | printed period has ended |
+| ATBU Act | 28 | scan | later amendments not checked |
+
+Every card also says "not confirmed as in force". Scans are read twice, by RapidOCR and by Claude looking at the page image; a fresh judge
+that sees the page settles differences. Clauses still in doubt are marked and never used for answers. New documents go to new files, so
+the checks on the staff rules are not cleared. AI checks go in `checked_by_ai`; `checked_by_person` stays false.
+
+### Versions compared in the final test
+
+All use the compact (Q4_K_M) model, because that is what staff get.
+
+| | Untrained | Fine-tuned |
+|---|---|---|
+| Answers from memory | A | B (Memory, 8 passes, overtrained; results must say so) |
+| RAG, fixed steps | C | D (Reader): the phone without internet |
+| RAG, with DeepSeek and LangGraph | not run | E (Reader): the web page, and the phone with internet |
+
+C against D shows what fine-tuning adds. D against E shows what DeepSeek adds. C and D are also run with the right rule handed over, which
+separates search mistakes from reading mistakes. The second test uses C, D and E only, since Memory never learned those documents.
+Two AI judges mark the answers without knowing which version wrote them.
+
+### First test set (150, locked 2026-12-26)
 
 | Type | Count |
 |---|---|
@@ -44,6 +150,22 @@ Approved 2026-12-26. Change a locked item only by adding a dated note under "Cha
 
 If D does not beat C, publish that and ship whichever passes. If none passes, the app only shows matching clauses.
 
+## Gates, fixed 2026-12-27 before any result
+
+| Gate | Pass mark |
+|---|---|
+| Search, before Reader is retrained | every needed rule shown for at least 95% of practice questions. If all the steps in stage 7 fall short, go on and report the ceiling |
+| AI judges | each catches at least 95% of planted mistakes, or its marks are thrown out |
+| Items the two judges disagree on | training: dropped. Test: rewritten and judged again before locking |
+| First test (150), searching the staff rules only | the release bar above, unchanged, for D and for E separately |
+| Second test (100), searching everything | at least 72 of 80 answerable right, at most 2 wrong numbers, at least 18 of 20 declined, for D and for E separately |
+| Effect of adding documents | the first test's 120 answerable questions, rerun with everything, lose at most 3 |
+| Manager, on practice questions | shows every needed rule for no fewer questions than the fixed steps do, and the cards appear within 8 seconds for at least 90% |
+
+- All documents ship only if the second test and the "adding documents" gate pass too. If only the first test passes, the staff-rules version ships.
+- D and E are judged apart. If E fails and D passes, the owner is told before anything ships; DeepSeek is not quietly dropped or kept.
+- If neither passes, the app shows the matching rules with no explanation, as before.
+
 ## Facts checked at the source, 2026-12-26
 
 | Fact | Source |
@@ -53,12 +175,35 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
 | The compact file runs on the free web host without its GPU | `docs/trial_web_2026-12-26.md` |
 | Visitors get 2 minutes of GPU a day signed out, 5 with a free account | <https://huggingface.co/docs/hub/spaces-zerogpu> |
 
+## Facts checked at the source, 2026-12-27
+
+| Fact | Source |
+|---|---|
+| The DeepSeek key works from this laptop; a deliberately wrong key is refused (401) | `GET https://api.deepseek.com/models` |
+| `deepseek-flash` is served by DeepSeek-V4.1-Flash-1214. Per million tokens (word pieces): input $0.15, output $0.60; double at peak hours, 01:00-04:00 and 06:00-10:00 UTC on weekdays (07:00 to 11:00 is a working morning in Nigeria) | <https://api-docs.deepseek.com/quick_start/pricing> |
+| Our estimate, not measured: about $1 for 1,000 questions, $2 at peak, taking 2 calls of 2,500 tokens in and 150 out per question | The prices above |
+| DeepSeek stores personal data in China, keeps it "as long as necessary", and may use it to train its models; users have a right to opt out | [Privacy policy](https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html), 10 February 2026. Whether paid API traffic is treated differently was not established |
+
+## What the design rests on
+
+- Measured while planning, on practice material, with a script that was not kept: plain word search shows every needed rule in its top 5 for
+  1,065 of 1,443 questions (74%). For 215 follow-up chats, searching the last message alone finds 22%; all the user's messages, 69%.
+  `src/score_search.py` must reproduce these before anyone quotes them.
+- Reader names the right rule in 103 of 109 practice questions when handed it (`src/score_practice.py runs/reader-2B-3407`).
+- [RAFT](https://arxiv.org/html/2403.10131v2): training a 7B model to answer from retrieved text mixed with wrong text beat fine-tuning plus
+  search on all 5 datasets, though not significantly on PubMed.
+- [Ovadia et al.](https://arxiv.org/html/2312.05934v3): training facts into a model and then adding search did not beat search alone on new
+  facts. So search is not added to Memory.
+- Not tested: whether DeepSeek as manager improves the search at all. Stage 8 measures it.
+
 ## Not confirmed
 
 - Whether the staff rules on the ATBU website are still in force. Both say they took effect on 2 January 2018 (`data/manifest.csv`, downloaded 2026-12-26). Only the Registry can confirm this and any later changes.
 - Whether the AI policy was approved, and what replaced the 2021-2025 ICT policy. The Advancement and Commercialization policies are marked as drafts.
 - No sexual harassment, or training and staff development, policy was found on the website's policy pages. Its "Research and Innovation Policy" button had no file of its own.
 - Whether the ATBU Act was amended in 2019. The page refused access (403).
+- Where the server for the web page and for phones with internet will run, and how it copes with several people at once.
+- Whether DeepSeek will change the model behind the name `deepseek-flash`. Results hold only for the version noted with them.
 
 ## Changes
 
@@ -71,3 +216,9 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
 - 2026-12-26: **The Registry is not being asked.** The owner decided not to send the letter. Training does not wait for it. The documents stay marked `unconfirmed` and `pending`, so every answer must still give the version of the rules and say it is not official. Making ATBU text or a model trained on it public needs the owner's explicit order at that time; the release bar's "written permission on file" has not been changed.
 - 2026-12-26: The owner chose to keep this repository and the speed trial page public.
 - 2026-12-26: The owner marked all 35 correct, so the random 20 passed. A second AI judge agreed on all 35. The test was then locked, before any training example was written.
+- 2026-12-27: **RAG and fine-tuning are combined, with DeepSeek and LangGraph built in.** The owner approved the design at the top of this file. DeepSeek manages the search online; the fine-tuned Reader writes every explanation. It replaces "Method", "Delivery" and "Stages" as first written, and adds version E. Notes dated before today use the old stage numbers.
+- 2026-12-27: **Sending text to DeepSeek.** The owner allowed ATBU rule text and practice questions to be sent, to build and test the manager. This is an exception to "nothing from ATBU is uploaded". It does not cover the locked test, and it is not permission to publish.
+- 2026-12-27: **AI checks replace the owner's checks** from now on, at the owner's decision. Judges from one maker can share blind spots, so every published result must say that AI did the checking. Checks the owner already did stay recorded as theirs.
+- 2026-12-27: The owner asked for as many documents as possible. Six are added; the two marked as drafts stay out. The gates above and the second test were fixed before any new result.
+- 2026-12-27: Memory gets no more training. The paused run `memory-2B-3407-epochs3` is left unfinished; no Colab machine was on.
+- 2026-12-27: The project is no longer free to run: DeepSeek is charged by use.

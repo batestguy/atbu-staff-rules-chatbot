@@ -1,57 +1,58 @@
 # Handoff
 
-Last updated 2026-12-26. Read this first, then `CLAUDE.md` (rules) and `docs/PLAN.md` (plan and release bar).
+Last updated 2026-12-27. Read this first, then `CLAUDE.md` (rules) and `docs/PLAN.md` (design, gates and release bar).
 This file is public: no ATBU text, no personal details.
+
+## The design in four lines
+
+RAG (our search) finds the rules and shows them as sources. The fine-tuned model (Reader) explains them. Online, LangGraph runs the steps
+with DeepSeek as manager of the search. Offline, the phone runs the same search and Reader in a fixed order.
+Approved by the owner on 2026-12-27. Picture: `docs/architecture.html`.
 
 ## Where things stand
 
 | Stage | State |
 |---|---|
-| 1. Set up | Done, except the phone trial, which has not been run |
-| 2. Documents | Ten PDFs collected from the ATBU website. **Permission not given; none confirmed as in force.** The owner decided not to ask the Registry; the drafted letter is not being sent |
-| 3. Clauses | The two staff rules are split into clauses. The owner compared all 91 tables with the PDF number by number (confirmed 2026-12-26) and found no mistakes; 2 of them stay unchecked because the page is cut off. All 40 randomly chosen ordinary clauses also matched. **The number check is finished**: the other 314 clauses with numbers were not looked at, and up to 24 of the 354 could still hold a mistake (95% limit from the sample) |
-| 4. Questions | **The 150 test questions were locked on 2026-12-26** (`eval/test_lock.json`; the questions are on the laptop only). An AI judge checked all 150, the owner 35, including a random 20 with none wrong. **1,852 training examples drafted by AI, 1,777 kept.** The owner checked a random 100: all right (97 marked on the page, 3 confirmed in chat), so it passes (limit 5 wrong) |
-| 5. Train | The setup is proven: 20 of 20 invented examples word for word on a free T4, also in the compact version (0 of 20 before). First Memory run done (2B, seed 3407, 8 passes): weak, see below. First Reader run done (3 passes): much stronger. Memory with 3 passes was running when work paused. **No comparison with the untrained model yet**, so nothing shows that training helped |
-| 6 to 8 | Not started |
+| 1. Set up | Done, except the phone trial, which has not been run. DeepSeek key works from this laptop (checked 2026-12-27) |
+| 2. Documents (staff rules and first test) | Ten PDFs collected from the ATBU website. **Permission not given; none confirmed as in force.** The owner decided not to ask the Registry; the drafted letter is not being sent |
+| 2. Clauses | The two staff rules are split into clauses. The owner compared all 91 tables with the PDF number by number (confirmed 2026-12-26) and found no mistakes; 2 of them stay unchecked because the page is cut off. All 40 randomly chosen ordinary clauses also matched. **The number check is finished**: the other 314 clauses with numbers were not looked at, and up to 24 of the 354 could still hold a mistake (95% limit from the sample) |
+| 2. Questions | **The 150 test questions were locked on 2026-12-26** (`eval/test_lock.json`; the questions are on the laptop only). An AI judge checked all 150, the owner 35, including a random 20 with none wrong. **1,852 training examples drafted by AI, 1,777 kept.** The owner checked a random 100: all right (97 marked on the page, 3 confirmed in chat), so it passes (limit 5 wrong) |
+| 3. First training runs | The setup is proven: 20 of 20 invented examples word for word on a free T4, also in the compact version (0 of 20 before). First Memory run done (2B, seed 3407, 8 passes): weak, see below. First Reader run done (3 passes): much stronger. A Memory run with 3 passes was started and is left unfinished on purpose: Memory gets no more training. **No comparison with the untrained model yet**, so nothing shows that training helped |
+| 4. Search (RAG) | **Next. Not started** |
+| 5 to 7. More documents, second test, new examples and search tuning | Not started |
+| 8. DeepSeek manager and LangGraph | Design only. A working prototype for other documents is in `D:\NGORAG`, branch `proto/langgraph-mobile`, `proto_agents/` |
+| 9 to 12. Retrain Reader, final test, web and phone, release | Not started |
 
 Online: this repository, and a [speed trial](https://huggingface.co/spaces/JBZABC/small-model-speed-trial) of the
 untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-1. Run the phone trial (`trial/README.md`) and report the phone's exact model and memory.
-2. **Undecided: whether to keep the rule that nothing goes public without ATBU's written permission.** The owner pointed out on
-   2026-12-26 that the PDFs are already free to download from ATBU's website, so they are not secret. Still open: free to download may
-   not mean free to republish, and wrong answers or outdated rules could harm staff. Claude suggested linking to ATBU's own PDFs and
-   releasing only after the final test is passed. **The owner has not changed the rule, so it stands.** Ask again before any release.
+Nothing blocks stage 4. Later:
+
+1. **Phone trial** (`trial/README.md`), with the phone's exact model and memory. Nobody else can run it.
+2. **Before the final test:** may the locked test questions be sent to DeepSeek? The online version cannot be tested on them otherwise.
+3. **Before the web page is used by anyone else:** where the server runs. Phones with internet need it too.
+4. **Before anything with ATBU text goes public:** the owner's order. The rule about written permission stands. The owner pointed out on
+   2026-12-26 that the PDFs are already free to download; free to download may not mean free to republish, and wrong or outdated answers
+   could harm staff. Approving the design did not change this.
+5. **Colab sign-in**, only if it has expired.
 
 ## Start here next time
 
-Paused by the owner on 2026-12-26 at 13:47.
+1. **Build the search on the staff rules** (stage 4): `src/search.py` with tests on invented rules, then `src/score_search.py`. First
+   reproduce the planning figure, plain word search with every needed rule in its top 5 for 1,065 of 1,443 practice questions. The script
+   behind it was not kept, so treat that figure as unproven until then. Search text, titles and `lead_in`; for follow-ups search all the
+   user's messages.
+2. Add `bge-small-en-v1.5` and merge by rank. Then try the two yardsticks. Pin every new package in `requirements.txt`.
+3. **Run the untrained 2B** on the practice questions with real search (version C). No notebook does this yet: it is `train.ipynb` without the
+   training part. `src/score_practice.py` looks for our "Source:" line, which an untrained model will not write, so mark it with the AI
+   judge or by the section it names.
+4. Go on with stage 5 of the plan. The stages there are in working order.
 
-1. **A run was still going at the pause:** `memory-2B-3407-epochs3` (Memory, 3 passes instead of 8), started 13:38. At 13:47 it was
-   still installing on Colab (part 01 of 00 to 04); no training step done and nothing saved yet. It is finished if
-   `runs/memory-2B-3407-epochs3/practice_answers.json` exists. If not, run in WSL, from the project folder:
-   `bash notebooks/run_on_colab.sh train memory-2B-3407-epochs3`. It goes on from the last save, or starts again if there is none.
-   Then see that no machine is left on: `colab sessions`, and `colab stop -s <name>`.
-2. Score it and redraw the curves: `src/score_practice.py runs/memory-2B-3407-epochs3 runs/memory-2B-3407`, then
-   `src/plot_curves.py memory-2B-3407 memory-2B-3407-epochs3 reader-2B-3407`.
-3. **Run the untrained 2B on the same practice questions**, with and without the rules (A and C in the plan). No notebook does this yet:
-   it is `train.ipynb` without the training part. `src/score_practice.py` looks for our "Source:" line, which an untrained model
-   will not write, so its scores there would be unfairly low. Use the AI judge, or name the rule by its section.
-4. **Fix the needless questions back.** Reader asked "senior or junior?" in 4 of 109 cases where it should have answered. A likely cause,
-   not tested: the `clarify` examples show Reader the rule for one staff group and still teach it to ask. Give those examples rules
-   for both groups in `src/build_training.py`, or leave their first turn out of the Reader set.
-5. Rebuild the sets, then train Reader with 2 passes: `src/prepare_run.py reader 2B 3407 epochs=2`. Rebuilding with changed examples
-   can change which are kept for practice, so compare only runs with the same practice file (`data_sha256` in `config.json`).
-
-## After that
-
-1. Choose the settings on the practice set only, repeat the chosen setup with 3 seeds, export the compact versions (the export step is
-   in `prove_setup.ipynb`, not yet in `train.ipynb`), then run the locked test once on A, B, C and D.
-2. Build the search that finds the rule for Reader. Its scores so far come from being handed the rule.
-3. Record the phone result in `docs/` and settle the model size using the limits in `trial/README.md`.
-4. Before anything with ATBU text goes public, ask the owner: the Registry is not being asked (decision of 2026-12-26 in `docs/PLAN.md`).
+Known faults to fix when Reader is retrained (stage 9): it asks "senior or junior?" when the rule already says (4 of 109), probably because
+`clarify` examples show the rule for one staff group only; all its declining examples showed exactly 2 rules, so it may have learned
+"2 rules means decline". Compare runs only when they share the same practice file (`data_sha256` in `config.json`).
 
 ## Good to know
 
@@ -67,13 +68,14 @@ Paused by the owner on 2026-12-26 at 13:47.
 - Do not rerun `src/clauses.py` without need: it clears the checks. To put them back, run
   `src/merge_checks.py data/processed/my_checks.json`; it refuses if any wording changed.
 
-Splitting the other documents has not been scheduled. Four are scans and need text recognition; two are drafts and must not be used.
+Six other documents are split in stage 5. Four are scans and need text recognition. The two drafts must not be used.
 
 ## What has been checked
 
 | Check | Result |
 |---|---|
-| `pytest`, 2026-12-26 | 60 passed |
+| DeepSeek connection, 2026-12-27 (list of models only; no ATBU text sent) | Key accepted; a deliberately wrong key refused. Model behind `deepseek-flash`: DeepSeek-V4.1-Flash-1214 |
+| `pytest`, 2026-12-27 | 60 passed. No test covers the search, the manager or LangGraph yet: they are not written |
 | `prove_setup.ipynb` on Colab, 2B, free T4, 2026-12-26 | 0 of 20 before, 20 of 20 word for word after 300 steps (about 3 minutes), and 20 of 20 in the compact version (1.32 GB). Peak GPU memory 7.4 GB. Resuming on a new machine from a save was needed on 2026-12-26 (Reader, from its last step) and worked |
 | First Memory run on the 120 practice questions (`src/score_practice.py runs/memory-2B-3407`, 2B at full size, not the compact version) | Named the right rule in 36 of 109, gave every number in 17 of 58, declined 6 of 11 it should decline. Practice error was lowest after pass 2 (0.99) and rose to 1.82 by pass 8, so it was overtrained. Rough automatic marks; the locked test was not used |
 | First Reader run on 134 practice questions, given the right rule (or, on purpose, wrong ones) (`src/score_practice.py runs/reader-2B-3407`, full size) | Named the right rule in 103 of 109, gave every number in 35 of 58 (many of the rest are right but shorter), declined 24 of 25. Practice error 0.36, 0.35, 0.42, lowest after pass 2. Known faults: asks "senior or junior?" when the rule already says; slips on ages and tables. It was handed the rule, so a real search will do worse |
@@ -97,7 +99,7 @@ Splitting the other documents has not been scheduled. Four are scans and need te
   sleeping on duty, senior 3.F(i)(c) and 3.D(i)(iv)(6)(ii), junior 3.F(b) and 3.C(i)(vii). All five are in the drafted letter.
 - Some correct salary figures: the senior salary tables (pages 96 to 101) have misprints in the PDF itself. No question uses them.
 - How the web host copes with several visitors at once.
-- Whether fine-tuning helps at all. That is the question the project exists to answer.
+- Whether fine-tuning helps at all, and whether DeepSeek as manager helps the search. The final test answers both.
 
 ## Keep this file current
 

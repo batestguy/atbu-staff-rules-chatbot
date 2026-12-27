@@ -1,23 +1,33 @@
 # ATBU staff rules chatbot
 
-A small language model, fine-tuned to explain Abubakar Tafawa Balewa University's staff
-Conditions of Service and policies, with the exact clause shown beside every explanation.
+A chatbot that explains Abubakar Tafawa Balewa University's staff Conditions of Service and policies, and shows the exact rule beside
+every explanation. Three parts work together:
 
-**Status (2026-12-26): Stage 5, training. The two staff rules are split into 800 clauses; the owner compared the tables and a random 40 other clauses with the PDF and found no mistakes. The 150 test questions are locked: an AI judge checked all of them and the owner 35. They are kept private until the final run. Two first models are trained and kept private: Memory answers weakly on practice questions, Reader much better when handed the rule. The untrained model has not been compared yet, so this does not show that training helped. Permission not yet given. Nothing released.**
+- **RAG**: our own search finds the real rules and shows them as sources.
+- **Fine-tuning**: a small model trained to explain those rules, name the one it used, and say when they do not answer.
+- **LangGraph with DeepSeek**: runs the online steps. DeepSeek decides what to search for; it never writes the explanation.
+
+Without internet, the phone app uses the search and the fine-tuned model alone.
+
+**Status (2026-12-27): design approved, search not built yet.** Done: the two staff rules are split into 800 clauses, 150 test questions are
+locked, and two first models are trained and kept private. The one that is handed the rule (Reader) did much better on practice questions
+than the one that answers from memory. Neither has been compared with the untrained model, so this does not show that training helped.
+Not built: the search, the DeepSeek and LangGraph part, the web page and the phone app. Permission not given. Nothing released.
 Next steps: [docs/HANDOFF.md](docs/HANDOFF.md).
 This repository contains no ATBU text. The only thing online is a speed trial of the untrained models:
 <https://huggingface.co/spaces/JBZABC/small-model-speed-trial>
 
 ## The question this project answers
 
-What does fine-tuning add? Four versions of the same small model are compared on one locked test:
+What does each part add? Five versions are compared on locked tests:
 
 | | Untrained | Fine-tuned |
 |---|---|---|
 | Answers from memory | A | B (Memory) |
-| Is given the clause | C | D (Reader) |
+| RAG, fixed steps | C | D (Reader): the phone without internet |
+| RAG, with DeepSeek and LangGraph | not run | E (Reader): the web page, and the phone with internet |
 
-The plan, the locked decisions and the release bar are in [docs/PLAN.md](docs/PLAN.md).
+The design, the locked decisions, the gates and the release bar are in [docs/PLAN.md](docs/PLAN.md); the picture is `docs/architecture.html`.
 
 ## Folders
 
@@ -25,12 +35,12 @@ The plan, the locked decisions and the release bar are in [docs/PLAN.md](docs/PL
 |---|---|
 | `trial/` | Early speed trial of the untrained models on a phone and a free web host |
 | `data/` | Document manifest. PDFs and extracted text stay on the laptop |
-| `src/` | `clauses.py` splits the PDFs into clauses; `review_page.py` makes the page for checking them by eye; `merge_checks.py` records the checks; `check_questions.py`, `question_page.py` and `lock_questions.py` do the same for the test questions and lock them; `check_training.py`, `build_training.py` and `sample_page.py` check, build and sample the training examples; `prepare_run.py` sets up one training run |
+| `src/` | `clauses.py` splits the PDFs into clauses; `review_page.py` makes the page for checking them by eye; `merge_checks.py` records the checks; `check_questions.py`, `question_page.py` and `lock_questions.py` do the same for the test questions and lock them; `check_training.py`, `build_training.py` and `sample_page.py` check, build and sample the training examples; `prepare_run.py` sets up one training run. To come: `search.py` and `score_search.py` (RAG), `manager.py` (DeepSeek), `graph.py` (LangGraph) |
 | `tests/` | Tests of the splitter and the checks, on invented rules |
-| `notebooks/` | Colab training notebooks (Stage 5) |
-| `eval/` | Locked test, saved answers, scoring (Stage 4 onwards) |
-| `web/`, `mobile/` | Web page and Android app (Stage 7) |
-| `docs/` | Plan, handoff and trial figures |
+| `notebooks/` | Colab training notebooks |
+| `eval/` | Locked tests, saved answers, scoring |
+| `web/`, `mobile/` | Web page and Android app (stage 11, empty for now) |
+| `docs/` | Plan, picture of the design, handoff and trial figures |
 | `.venv/`, `.tools/`, `.cache/`, `.tmp/`, `models/` | Python, downloads, temporary files and models. On this drive only, never in git |
 
 ## Set up
@@ -43,8 +53,11 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 .venv\Scripts\python.exe -m pytest
 ```
 
+The online version will need a DeepSeek key in the environment variable `DEEPSEEK_API_KEY`. DeepSeek charges by use. Never put the key in a file here.
+
 ## Limits
 
 - Not an official ATBU service and not legal advice. Confirm every rule with the Registry.
-- Answers will be checked by one person who is not a Registry expert, unless a reviewer is named.
+- AI judges check the questions, examples and answers. The owner, who is not a Registry expert, checked part of the early work. No expert has.
+- Online, the question, the chat and the rules found go to DeepSeek, which stores data in China and may keep it. We do not store questions.
 - ATBU's documents belong to the University. They are not included here.

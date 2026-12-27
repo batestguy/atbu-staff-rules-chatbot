@@ -16,6 +16,10 @@ A model size passes on a phone when all of these hold:
 Use 2B if it passes. If only 0.8B passes, use 0.8B. If neither passes, the phone app shows
 matching clauses only.
 
+Note, 2026-12-27: the finished phone app hands the model about 5 rules (about 870 tokens, an estimate made while planning), twice what this
+trial sends (430). So a pass here is not yet a pass for the app: repeat the trial with 5 rules. The limits above do not change. They cover
+the phone without internet; with internet the explanation is written on our server.
+
 ## On the phone (Android, 64-bit; about 2.5 GB free space)
 
 1. Install **Termux** from F-Droid (<https://f-droid.org/packages/com.termux/>).

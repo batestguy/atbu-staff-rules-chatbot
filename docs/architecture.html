@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Rules chatbot architecture</title>
+<meta name="claude:search" content="An architecture diagram of a staff rules chatbot. It shows how a question passes through DeepSeek, a search, source cards, a fine-tuned model and a code check, with LangGraph running the steps. It also shows the offline phone path, how the model is made, and the decisions made. White page with blue and red diagram boxes; also called a system design or flow chart.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eef0f4);--red:#c1121f;--blue:#0b4f8a;--redt:light-dark(#c1121f,#ff8a90);--bluet:light-dark(#0b4f8a,#8cc4f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+main{max-width:860px;margin:auto;padding:32px 16px 56px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;font-weight:600;margin:0 0 14px}
+h2{font-size:25px;line-height:1.2;font-weight:600;margin:52px 0 8px}
+p,li{max-width:68ch}p{margin:0 0 14px}
+figure{margin:22px 0 0}figcaption{margin-top:12px;max-width:68ch}
+.scroll{overflow-x:auto}svg{display:block;width:100%;min-width:620px;height:auto;font-family:Literata,Georgia,serif}
+.d{color:var(--bluet)}.m{color:var(--redt)}
+ol,ul{padding-left:22px;margin:0}li{margin-bottom:12px}
+</style></head><body><main>
+<h1>RAG finds, your fine-tuned model explains, LangGraph connects</h1>
+<ul>
+<li><b>RAG</b> (search first, then answer) finds the real rules, shows them as sources and hands them to your model.</li>
+<li><b class="m">Fine-tuning</b> is the training that teaches your model to explain those rules, name the source and say when it does not know.</li>
+<li><b>LangGraph</b> runs the online steps in order, with <b class="d">DeepSeek</b> as the manager that decides what to search for.</li>
+</ul>
+
+<figure><div class="scroll" tabindex="0" role="region" aria-label="Online diagram">
+<svg viewBox="0 0 720 820" role="img" aria-label="Online path. A staff member asks. DeepSeek asks back or searches the rule library, and may search again. This search part is labelled RAG. The chosen rules show as source cards and go to the fine-tuned model, which writes the explanation. A code check shows the explanation if its source is real, or only the cards if it is not.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="16" y="104" width="688" height="572" rx="10" fill="none" stroke="currentColor" stroke-dasharray="6 5"/>
+<text x="688" y="128" text-anchor="end" font-size="14" fill="currentColor">LangGraph runs these steps</text>
+<rect x="26" y="290" width="670" height="94" rx="8" fill="currentColor" fill-opacity=".09"/>
+<text x="36" y="280" font-size="17" font-weight="600" fill="currentColor">RAG: finds the rules</text>
+<g fill="none" stroke="currentColor" stroke-width="1.6">
+<rect x="210" y="16" width="300" height="60" rx="6"/>
+<rect x="36" y="160" width="136" height="60" rx="6"/>
+<rect x="36" y="304" width="136" height="66" rx="6"/>
+<rect x="220" y="304" width="280" height="66" rx="6"/>
+<rect x="540" y="304" width="148" height="66" rx="6"/>
+<rect x="220" y="590" width="280" height="62" rx="6"/>
+<rect x="36" y="736" width="304" height="66" rx="6"/>
+<rect x="380" y="736" width="304" height="66" rx="6"/>
+<g marker-end="url(#a)">
+<path d="M360 76V148"/><path d="M220 190H174"/><path d="M104 160V46H208"/>
+<path d="M330 232V302"/><path d="M390 304V234"/><path d="M172 337H218"/>
+<path d="M500 190H614V302"/><path d="M614 370V490H502"/>
+<path d="M360 532V588"/><path d="M290 652L190 734"/><path d="M430 652L530 734"/></g></g>
+<rect x="220" y="150" width="280" height="82" rx="6" fill="#0b4f8a"/>
+<rect x="220" y="450" width="280" height="82" rx="6" fill="#c1121f"/>
+<g text-anchor="middle" font-size="17" font-weight="600" fill="currentColor">
+<text x="360" y="42">Staff member asks</text><text x="104" y="186">Asks back</text>
+<text x="104" y="332">Rule library</text><text x="360" y="332">Our search</text><text x="614" y="332">Source cards</text>
+<text x="360" y="616">Code check</text><text x="188" y="764">Explanation and sources</text><text x="532" y="764">Sources only</text>
+<g fill="#fff"><text x="360" y="184">DeepSeek, the manager</text><text x="360" y="484">Your fine-tuned model</text></g></g>
+<g text-anchor="middle" font-size="13.5" fill="currentColor">
+<text x="360" y="62">web, or phone with internet</text><text x="104" y="206">senior or junior?</text>
+<text x="104" y="354">from ATBU's PDFs</text><text x="360" y="354">by words and by meaning</text><text x="614" y="354">shown first</text>
+<text x="360" y="638">is the named source one we showed?</text><text x="188" y="786">the staff member sees both</text><text x="532" y="786">the explanation is hidden</text>
+<g fill="#fff"><text x="360" y="209">understands the question and the chat</text><text x="360" y="509">explains the rules in plain English</text></g></g>
+<g font-size="13.5" fill="currentColor">
+<text x="322" y="272" text-anchor="end">searches</text><text x="400" y="263">rules found,</text><text x="400" y="280">may search again</text>
+<text x="557" y="181" text-anchor="middle">picks the rules</text><text x="606" y="432" text-anchor="end">same rules</text><text x="370" y="565">explanation</text>
+<text x="206" y="702" text-anchor="end">yes</text><text x="514" y="702">no</text></g>
+</svg></div>
+<figcaption>The shaded row is RAG, together with the arrow that carries the rules to your model. With internet, DeepSeek sees the question, the chat so far and the rules found. It never writes the explanation. If DeepSeek is down, the fixed steps below take over.</figcaption></figure>
+
+<h2>Without internet: RAG and fine-tuning still work</h2>
+<p>DeepSeek needs internet, so the phone uses fixed steps without DeepSeek or LangGraph. The search, the rules and your fine-tuned model are all stored on the phone.</p>
+<figure><div class="scroll" tabindex="0" role="region" aria-label="Offline diagram">
+<svg viewBox="0 0 720 76" role="img" aria-label="Offline path: question, our search, source cards, your fine-tuned model, code check.">
+<g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="8" width="112" height="58" rx="6"/><rect x="143" y="8" width="112" height="58" rx="6"/><rect x="285" y="8" width="120" height="58" rx="6"/><rect x="607" y="8" width="112" height="58" rx="6"/>
+<g marker-end="url(#a)"><path d="M113 37H141"/><path d="M255 37H283"/><path d="M405 37H433"/><path d="M577 37H605"/></g></g>
+<rect x="435" y="8" width="142" height="58" rx="6" fill="#c1121f"/>
+<g text-anchor="middle" font-size="15" font-weight="600" fill="currentColor"><text x="57" y="42">Question</text><text x="199" y="42">Our search</text><text x="345" y="42">Source cards</text><text x="506" y="42" fill="#fff">Fine-tuned model</text><text x="663" y="42">Code check</text></g>
+</svg></div></figure>
+
+<h2>Fine-tuning: how your model is made</h2>
+<p>This happens before anyone uses the chatbot. The same rules feed both the training and the rule library.</p>
+<figure><div class="scroll" tabindex="0" role="region" aria-label="Model making diagram">
+<svg viewBox="0 0 720 76" role="img" aria-label="ATBU PDFs are split into rules, turned into checked examples, used for fine-tuning on Colab, and become the fine-tuned model.">
+<g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="8" width="104" height="58" rx="6"/><rect x="135" y="8" width="118" height="58" rx="6"/><rect x="283" y="8" width="132" height="58" rx="6"/><rect x="445" y="8" width="112" height="58" rx="6"/>
+<g marker-end="url(#a)"><path d="M105 37H133"/><path d="M253 37H281"/><path d="M415 37H443"/><path d="M557 37H585"/></g></g>
+<rect x="587" y="8" width="132" height="58" rx="6" fill="#c1121f"/>
+<g text-anchor="middle" font-size="15" font-weight="600" fill="currentColor"><text x="53" y="42">ATBU PDFs</text><text x="194" y="42">Split into rules</text><text x="349" y="34">Examples,</text><text x="349" y="53">checked by AI</text><text x="501" y="34">Fine-tuning</text><text x="501" y="53">on Colab</text><g fill="#fff"><text x="653" y="34">Fine-tuned</text><text x="653" y="53">model</text></g></g>
+</svg></div></figure>
+
+<h2>Settled on 27 December 2026</h2>
+<ol>
+<li><b>Phones with internet use DeepSeek too.</b> They go through our own server, because a DeepSeek key stored inside the app could be stolen. Where that server runs is not decided.</li>
+<li><b>Online questions go to DeepSeek.</b> We do not store them, but DeepSeek may. The app says so before the first question.</li>
+<li><b>DeepSeek and LangGraph are part of the final product.</b> We still test with and without them, to see what they add.</li>
+</ol>
+<h2>What exists today</h2>
+<p>The two staff rule books are split into rules, and a first version of your fine-tuned model named the right rule in 103 of 109 practice questions when handed it. The search, the DeepSeek and LangGraph part, the source cards, and the web and phone apps are not built yet.</p>
+</main></body></html>

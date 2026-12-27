@@ -1,6 +1,6 @@
 # Local environment: .venv in this folder (Python 3.12.13). Never used for training.
 # Steps to recreate it: README.md, "Set up".
-# PDF and text-recognition packages are added at Stage 3.
+# Search, LangGraph and text-recognition packages are added, pinned, when each part is built (docs/PLAN.md, stages 4, 5 and 8).
 huggingface-hub==2.8.0
 gradio==6.34.0
 pytest==9.2.0

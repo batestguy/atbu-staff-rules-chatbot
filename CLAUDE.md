@@ -2,29 +2,36 @@
 
 Guidance for Claude Code in this repository.
 
-ATBU staff rules chatbot: fine-tune a small model (Qwen3.5-2B) to explain university staff rules,
-and measure what the fine-tuning adds. Plan, locked decisions, release bar: `docs/PLAN.md`.
+ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tuned** small model (Reader, Qwen3.5-2B) explains them, and
+**LangGraph** runs the online steps with **DeepSeek** as the manager of the search. We also measure what each part adds.
+Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 3 finished (owner checked 89 tables and a random 40 clauses, no mistakes). Stage 4 finished: the 150 test questions are locked (`eval/test_lock.json`); the training examples passed the owner's check. Now in stage 5: first Memory (weak) and Reader (strong) runs are done; start from "Start here next time" in the handoff. The Registry is not being asked (owner, 2026-12-26).** Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is confirmed
-as in force and permission is pending, so work on them stays on this laptop. Never use the two drafts as rules.
+**Current stage: 4, the search (`src/search.py`), not started.** Done: 800 staff-rule clauses, 150 locked test questions
+(`eval/test_lock.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
+The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
+confirmed as in force and permission is pending. Never use the two drafts as rules.
 
 ## Rules that must not break
 
 1. **Nothing from ATBU goes public without written permission.** No commit, push, upload, Space or
    Hub model containing ATBU text, or a model trained on it, until permission is recorded in
    `data/manifest.csv` and `docs/permission/`. Public vs downloadable model are separate permissions.
+   One exception (owner, 2026-12-27): rule text and practice questions may go to the DeepSeek API, to build and test the manager.
+   **Not the locked test** (ask the owner before the final run), not marks, not the draft policies.
 2. **Never train on this laptop.** Training runs on Google Colab only. Running a finished compact
    model here for checks is fine.
-3. **Lock the test before writing training examples.** Never read, tune on or paraphrase the locked
-   test. It is run once, at the end. Tuning uses the separate practice set.
-4. **The release bar in `docs/PLAN.md` is fixed.** Do not adjust it after seeing results.
-5. **Every number, date and section in an answer must appear in its clause.** Owner checks extracted
-   numbers against the PDF; mark anything unchecked as unchecked.
+3. **Lock each test before writing training examples for it.** Two tests: staff rules (150, locked) and new documents (100, stage 6).
+   Never read, tune on or paraphrase a locked test. Each is run once, at the end. Tuning uses the separate practice set.
+4. **The release bar and the gates in `docs/PLAN.md` are fixed.** Do not adjust them after seeing results.
+5. **Every number, date and section in an answer must appear in its clause.** AI judges do the checking (owner, 2026-12-27):
+   record it in `checked_by_ai`, never in `checked_by_person`, and say in every published result that AI checked it.
 6. **Say which version of the rules.** `in_force` stays `unconfirmed` until an office confirms it.
 7. **Report the compact (Q4_K_M) version's scores**, because that is what staff use.
-8. **Do not store users' questions**, on web or phone.
-9. Never invent ATBU rules. Test text must be labelled as invented (see `trial/requests/`).
+8. **Do not store users' questions**, on web, phone or server: no log, no saved LangGraph state, no LangSmith tracing. DeepSeek may keep what
+   it is sent, so the app must say so before the first question.
+9. **Only Reader writes explanations, and only from rules the search returned.** DeepSeek never writes one. No source, no explanation.
+10. Never invent ATBU rules. Test text must be labelled as invented (see `trial/requests/`).
 
 ## Environment
 
@@ -59,6 +66,17 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - The owner's checks arrive as `my_checks.json` from `review.html`. `src/merge_checks.py` copies them into
   the clauses; the file is never in git. Rerunning `src/clauses.py` clears the checks.
 - Tests use invented rules. Never paste ATBU text into code, tests or commit messages: the repo is public.
+
+## Search, manager and graph (stages 4 and 8; not written yet)
+
+- `src/search.py` (BM25 plus bge-small, merged by rank) and `src/score_search.py`. Every change to the search gets a before and after figure.
+- `src/manager.py` calls DeepSeek; `src/graph.py` holds the LangGraph steps. The fixed steps (search, cards, Reader, code check) must work
+  alone: they are the offline phone app, and what the web uses when DeepSeek fails.
+- The limits are in code, not in the prompt: at most 3 searches, 8 seconds, rule ids only, unknown ids thrown away, 3 to 8 rules to Reader.
+- Reader gets the user's own words. The manager's rewording is for searching only.
+- The key is in the user's environment as `DEEPSEEK_API_KEY`. Never print it, write it to a file, or put it in the web page or phone app.
+- Never turn on DeepSeek's own web search. Record the model version with every result: the name `deepseek-flash` can move to a new model.
+- Weekday mornings (07:00 to 11:00 in Nigeria) cost double. Run large batches at other times. Tests must not call the API.
 
 ## Test questions (`eval/private/`, never in git)
 
@@ -97,7 +115,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 
 ## Reuse from `D:\NGORAG` (read-only from here)
 
-`scripts/ocrlib.py`, `src/load.py`, `src/chunk.py` on `main`; `mobile/` on branch
+`scripts/ocrlib.py`, `src/load.py`, `src/chunk.py` on `main`; `mobile/` and `proto_agents/` (LangGraph with DeepSeek) on branch
 `proto/langgraph-mobile` (read with `git show`, do not switch that repo's branch). Its chunker is
 tuned to the Constitution and the Disability Act, so adapt it to ATBU's layout; do not copy it blindly.
 
