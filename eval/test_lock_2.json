@@ -1,0 +1,61 @@
+{
+ "locked_on": "2026-12-27",
+ "sha256": {
+  "test_questions.jsonl": "b0593503bc9dc648e365e3ae0c98857eebc396e9169483c2f894116aaad4327e",
+  "held_out.txt": "97562247a16db6bd1aa09e5e19cde943d742a96e5f8e76eb3c18e1730a3dc437"
+ },
+ "questions_and_rules_sha256": "0e8cca2d8498c2e47feb38c6210c9eea361f0340555c4d610c91706b7c908433",
+ "checked_by_person": 0,
+ "checked_by_two_ai_judges": 100,
+ "judging_rounds": [
+  {
+   "round": 1,
+   "judge": "a",
+   "caught": 20,
+   "planted": 20,
+   "counted": true
+  },
+  {
+   "round": 1,
+   "judge": "b",
+   "caught": 20,
+   "planted": 20,
+   "counted": true
+  },
+  {
+   "round": 2,
+   "judge": "a",
+   "caught": 20,
+   "planted": 20,
+   "counted": true
+  },
+  {
+   "round": 2,
+   "judge": "b",
+   "caught": 20,
+   "planted": 20,
+   "counted": true
+  },
+  {
+   "round": 3,
+   "judge": "a",
+   "caught": 20,
+   "planted": 20,
+   "counted": true
+  },
+  {
+   "round": 3,
+   "judge": "b",
+   "caught": 20,
+   "planted": 20,
+   "counted": true
+  }
+ ],
+ "questions": {
+  "fact": 40,
+  "held_out": 20,
+  "situation": 15,
+  "not_covered": 20,
+  "follow_up": 5
+ }
+}

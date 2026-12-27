@@ -124,6 +124,14 @@ def test_an_item_that_starts_in_the_middle_of_a_line_is_cut_off_and_its_number_n
         ("2(vi)", "vi. fly kites etc"), ("2(xii)", "xii. eat\nfish"), ("2(vii)", "vii. part iv. of the log"), ("2(xii) second", "xii. sail")]
 
 
+def test_a_table_with_tall_cells_is_read_cell_by_cell():
+    words = [(10, 20, "Kites"), (50, 20, "2030"), (10, 40, "Step"), (100, 40, "When"), (200, 40, "What"),
+             (10, 60, "Step"), (40, 60, "1:"), (200, 60, "Buy"), (10, 80, "Ropes"), (100, 80, "May"), (200, 80, "ropes."),
+             (10, 101, "Step"), (40, 101, "2:"), (200, 100, "Fly"), (100, 120, "June"), (200, 120, "kites.")]
+    assert more_clauses.by_columns(words, (90, 190), 50, "Step") == \
+        "Kites 2030\nStep When What\nStep 1: Ropes | May | Buy ropes.\nStep 2: | June | Fly kites."
+
+
 def test_a_changed_title_or_printed_page_cancels_an_ai_check():
     r = {"id": "d:1", "kind": "clause", "chapter_title": "", "section_title": "Kites", "lead_in": "", "text": "Fly.", "page_start": 1, "page_end": 1}
     assert len({more_clauses.fingerprint(x) for x in (r, {**r, "section_title": "Ropes"}, {**r, "printed_page": 2})}) == 3

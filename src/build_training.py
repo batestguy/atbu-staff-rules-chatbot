@@ -12,7 +12,7 @@ import re
 import sys
 from collections import Counter
 
-from check_questions import ROOT, load, words
+from check_questions import ROOT, load, off_limits, words
 from check_training import problems, rare, read_test, usable
 from prompts import MEMORY, READER, with_rules, with_source
 
@@ -87,7 +87,7 @@ def build(records, clauses, held_out, seed=SEED, practice=PRACTICE):
 
 
 def main():
-    questions, clauses, held_out = load()
+    clauses, (questions, held_out) = load()[1], off_limits()
     records = [json.loads(line) for part in "abc" for line in (DRAFT / f"{part}.jsonl").read_text(encoding="utf-8").splitlines()]
     drop = json.loads((DRAFT / "drop.json").read_text(encoding="utf-8"))
     unknown = set(drop) - {r["questions"][0] for r in records}

@@ -11,8 +11,10 @@ import hashlib
 import json
 import re
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import replace
+
+import pymupdf
 
 from clauses import MAX_LEAD_IN, NUMBER, PLAIN, ROOT, kind_of, letters, poppler_pages, read_rows, split_long, text_of, tokens
 
@@ -108,6 +110,36 @@ def finish_titles(doc, clauses):
         for field in ("chapter_title", "section_title"):
             if more and c[field] and not c[field].endswith(more):
                 c[field] += " " + more
+
+
+# Tables whose cells run over several lines, so that reading straight across mixes them: the page, where the second and third columns
+# begin, how far down the title goes and the whole table, and what starts a new row in the first column
+COLUMNS = {"policy-ai": {"Appendix A": (14, 700, (190, 325), 120, "Phase")}}
+
+
+def by_columns(words, starts, title_ends, new_row):
+    """words: (x, y of the bottom, text). Return the lines above title_ends as they are, then one line for each row: 'cell | cell | cell'."""
+    title, rows = defaultdict(list), []
+    for x, y, word in sorted(words, key=lambda w: (round(w[1] / 3), w[0])):
+        if y < title_ends:
+            title[round(y / 3)].append((x, word))
+    body = [w for w in words if w[1] >= title_ends]
+    tops = sorted(y for x, y, word in body if x < starts[0] and word == new_row)
+    for top, below in zip(tops, tops[1:] + [float("inf")]):
+        cells = [[] for _ in range(len(starts) + 1)]
+        for x, y, word in sorted((w for w in body if top - 3 <= w[1] < below - 3), key=lambda w: (w[1], w[0])):
+            cells[sum(x >= s for s in starts)].append(word)
+        rows.append(" | ".join(" ".join(c) for c in cells))
+    return "\n".join([" ".join(word for _, word in line) for _, line in sorted(title.items())] + rows)
+
+
+def put_in_columns(doc, pdf, clauses):
+    for section, (page, bottom, *how) in COLUMNS.get(doc, {}).items():
+        clause = next(c for c in clauses if c["section"] == section)
+        text = by_columns([(w[0], w[3], w[4]) for w in pymupdf.open(pdf)[page - 1].get_text("words") if w[3] < bottom], *how)
+        if Counter(tokens(text.replace("|", " "))) != Counter(tokens(clause["text"])):
+            raise ValueError(f"{section}: the table in columns does not hold the same words")
+        clause["text"] = text
 
 
 def cut_lines(doc, rows):
@@ -258,6 +290,7 @@ def main():
         add_needed(doc_id, clauses)
         finish_titles(doc_id, clauses)
         whole, differ = compare(pdf, rows, clauses, structure)
+        put_in_columns(doc_id, pdf, clauses)
         out = records(documents[doc_id], clauses)
         ids = Counter(r["id"] for r in out)
         ok &= whole and max(ids.values()) == 1

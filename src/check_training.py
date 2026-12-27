@@ -1,4 +1,4 @@
-"""Check drafted training examples against the clauses and the locked test.
+"""Check drafted training examples against the clauses and the locked tests.
 
     .venv\\Scripts\\python.exe src\\check_training.py data\\processed\\train_draft\\a.jsonl [more files]
 
@@ -9,7 +9,7 @@ import json
 import sys
 from collections import Counter
 
-from check_questions import load, numbers, words
+from check_questions import load, numbers, off_limits, words
 
 KINDS = {"fact", "situation", "compare", "clarify", "follow_up", "not_covered"}
 COMMON = set("a an and are as at be by can do does for from get have how i if in is it many me much my of on or our the they to "
@@ -80,7 +80,7 @@ def read_test(questions):
 
 
 def main():
-    questions, clauses, held_out = load()
+    clauses, (questions, held_out) = load()[1], off_limits()
     test, failed = read_test(questions), False
     for path in sys.argv[1:]:
         records = [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]

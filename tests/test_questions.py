@@ -74,3 +74,23 @@ def test_page_shows_the_rule_and_its_stamp_follows_the_wording():
     assert stamp(changed) == stamp(GOOD)
     changed[0]["answers"] = ["7 hours."]
     assert stamp(changed) != stamp(GOOD)
+
+
+def test_other_rules_that_say_the_same_must_exist_and_be_kept_out_too():
+    draft = copy.deepcopy(GOOD)
+    draft[1]["also"] = ["s:1.A"]
+    assert any("kept out of training" in p for p in problems(draft, CLAUSES, HELD, COUNTS))
+    draft[1]["also"] = ["s:7.Q"]
+    assert any("no such clause" in p for p in problems(draft, CLAUSES, HELD, COUNTS))
+
+
+def test_training_is_kept_away_from_both_tests(tmp_path, monkeypatch):
+    import check_questions
+    made = {"first": (["q1"], {}, read_held_out("s 1\\..*")), "second": (["q2"], {}, read_held_out("s 2\\..*"))}
+    monkeypatch.setattr(check_questions, "TESTS", {t: (tmp_path / t, COUNTS) for t in made})
+    monkeypatch.setattr(check_questions, "load", made.get)
+    for t in made:
+        (tmp_path / t).mkdir()
+        (tmp_path / t / "test_questions.jsonl").touch()
+    questions, held_out = check_questions.off_limits()
+    assert questions == ["q1", "q2"] and held_out("s:1.A") and held_out("s:2.A") and not held_out("s:3.A")

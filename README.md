@@ -12,8 +12,8 @@ Without internet, the phone app uses the search and the fine-tuned model alone.
 **Status (2026-12-27): search built, not yet good enough.** For 79.1% of 1,443 questions that AI wrote from the staff
 rules, it finds every needed rule in its first 5; the goal is 95%. Real questions may be harder.
 Six more documents are now in the search, 768 clauses (rules, definitions and some examples) checked against their pages by AI, not by a person; with them the figure is 77.1%.
-Done: the two staff rules are split into 800 clauses, 150 test questions are
-locked, and two first models are trained and kept private. The one that is handed the rule (Reader) did much better on practice questions
+Done: the two staff rules are split into 800 clauses, 150 test questions on them
+and 100 on the other documents are locked, and two first models are trained and kept private. The one that is handed the rule (Reader) did much better on practice questions
 than the one that answers from memory. Neither has been compared with the untrained model, so this does not show that training helped.
 Not built: the DeepSeek and LangGraph part, the web page and the phone app. Permission not given. Nothing released.
 Next steps: [docs/HANDOFF.md](docs/HANDOFF.md).

@@ -7,8 +7,8 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stages: 4 (search built: 79.1% at 5 rules on the staff rules, 77.1% with all eight documents, gate 95%) and 6 (second locked test, not started).** Stage 5 is done. Done: 800 staff-rule clauses, 768 more from six documents, 150 locked test questions
-(`eval/test_lock.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
+**Current stages: 4 (search built: 79.1% at 5 rules on the staff rules, 77.1% with all eight documents, gate 95%) and 7 (new examples and search tuning, not started).** Stages 5 and 6 are done. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
+(`eval/test_lock.json`, `eval/test_lock_2.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
 confirmed as in force and permission is pending. Never use the two drafts as rules.
 
@@ -21,7 +21,7 @@ confirmed as in force and permission is pending. Never use the two drafts as rul
    **Not the locked test** (ask the owner before the final run), not marks, not the draft policies.
 2. **Never train on this laptop.** Training runs on Google Colab only. Running a finished compact
    model here for checks is fine.
-3. **Lock each test before writing training examples for it.** Two tests: staff rules (150, locked) and new documents (100, stage 6).
+3. **Lock each test before writing training examples for it.** Two tests, both locked: staff rules (150) and new documents (100).
    Never read, tune on or paraphrase a locked test. Each is run once, at the end. Tuning uses the separate practice set.
 4. **The release bar and the gates in `docs/PLAN.md` are fixed.** Do not adjust them after seeing results.
 5. **Every number, date and section in an answer must appear in its clause.** AI judges do the checking (owner, 2026-12-27):
@@ -97,7 +97,9 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - `src/lock_questions.py question_checks.json` records the marks; `--lock` freezes the test. A mark holds only for the exact
   wording of the question, answer and clauses. Edit `test_questions.jsonl` directly: rebuilding it loses the marks.
 - `judged.json` lists what the AI judge passed and which 35 the owner checks. Rules for a failed sample: `docs/PLAN.md`, Changes.
-- Once locked, do not open the file again until the final run, which must call `lock_questions.verify()` first.
+- Second test: `eval/private/second/`, checked by two AI judges and locked with `src/judge_questions.py`. Its lock also covers the wording of the
+  rules it rests on, so do not change the split of the new documents without need.
+- Once locked, do not open either test again until the final run, which must call `lock_questions.verify()` and `judge_questions.verify_second()` first.
 
 ## Training (`notebooks/`, Colab only)
 

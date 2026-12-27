@@ -1,9 +1,10 @@
 """Check the drafted test questions against the clauses before the owner reads them.
 
-    .venv\\Scripts\\python.exe src\\check_questions.py
+    .venv\\Scripts\\python.exe src\\check_questions.py [second]
 
-Reads eval/private/test_questions.jsonl and eval/private/held_out.txt (never in git). Stops with a list of problems.
-It checks numbers and references. It cannot tell whether an answer is right: that is the owner's job.
+There are two tests: the staff rules (locked, eval/private/) and the six other documents (eval/private/second/). Neither is in git.
+Reads test_questions.jsonl and held_out.txt of one of them. Stops with a list of problems.
+It checks numbers and references. It cannot tell whether an answer is right: that is for the owner (first test) or the AI judges (second).
 """
 import json
 import re
@@ -13,6 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PRIVATE = ROOT / "eval" / "private"
 COUNTS = {"fact": 50, "held_out": 30, "situation": 30, "not_covered": 30, "follow_up": 10}      # docs/PLAN.md
+SECOND = {"fact": 40, "held_out": 20, "situation": 15, "not_covered": 20, "follow_up": 5}
+TESTS = {"first": (PRIVATE, COUNTS), "second": (PRIVATE / "second", SECOND)}
 WORDS = {w: str(n) for n, w in enumerate("two three four five six seven eight nine ten eleven twelve".split(), 2)}
 COPIED = 7      # this many words in a row from the clause is copying, not new wording
 
@@ -47,7 +50,8 @@ def problems(questions, clauses, held_out, counts=COUNTS):
         seen.add(key)
         if len(q["questions"]) != len(q["answers"]):
             bad("a question has no answer")
-        missing = [i for i in q["clauses"] if i not in clauses]
+        also = q.get("also", [])        # other rules that say the same, so an answer resting on one of them is right too
+        missing = [i for i in q["clauses"] + also if i not in clauses]
         if missing:
             bad(f"no such clause {missing}")
             continue
@@ -61,7 +65,7 @@ def problems(questions, clauses, held_out, counts=COUNTS):
         groups = {c["staff_group"] for c in cited}
         if groups != ({"senior", "junior"} if q["staff_group"] == "both" else {q["staff_group"]}):
             bad(f"is for {q['staff_group']} staff but uses {sorted(groups)} rules")
-        kept_out = [held_out(i) for i in q["clauses"]]
+        kept_out = [held_out(i) for i in q["clauses"] + also]
         if q["type"] == "held_out" and not all(kept_out) or q["type"] != "held_out" and any(kept_out):
             bad("mixes up clauses kept out of training and clauses used in it")
         answer, source = " ".join(q["answers"]), " ".join(f"{c['lead_in']} {c['text']}" for c in cited)
@@ -91,16 +95,28 @@ def read_held_out(text):
     return held_out
 
 
-def load():
-    clauses = {c["id"]: c for c in map(json.loads, (ROOT / "data" / "processed" / "clauses.jsonl")
-                                       .read_text(encoding="utf-8").splitlines())}
-    questions = [json.loads(line) for line in (PRIVATE / "test_questions.jsonl").read_text(encoding="utf-8").splitlines()]
-    return questions, clauses, read_held_out((PRIVATE / "held_out.txt").read_text(encoding="utf-8"))
+def load(test="first"):
+    """The second test may use only rules the search can show, from any document; the first knows the staff rules alone."""
+    folder = TESTS[test][0]
+    if test == "first":
+        rules = map(json.loads, (ROOT / "data" / "processed" / "clauses.jsonl").read_text(encoding="utf-8").splitlines())
+    else:
+        from search import can_be_shown, documents, read_clauses
+        rules = filter(can_be_shown, read_clauses(documents()))
+    questions = [json.loads(line) for line in (folder / "test_questions.jsonl").read_text(encoding="utf-8").splitlines()]
+    return questions, {c["id"]: c for c in rules}, read_held_out((folder / "held_out.txt").read_text(encoding="utf-8"))
+
+
+def off_limits():
+    """For training: the questions of both tests, and whether a clause is kept out of training by either."""
+    loaded = [load(t) for t, (folder, _) in TESTS.items() if (folder / "test_questions.jsonl").exists()]
+    return [q for questions, _, _ in loaded for q in questions], lambda i: any(held_out(i) for _, _, held_out in loaded)
 
 
 def main():
-    questions, clauses, held_out = load()
-    found = problems(questions, clauses, held_out)
+    test = sys.argv[1] if len(sys.argv) > 1 else "first"
+    questions, clauses, held_out = load(test)
+    found = problems(questions, clauses, held_out, TESTS[test][1])
     print(f"{len(questions)} questions; {len({i for q in questions for i in q['clauses']})} clauses used; "
           f"{sum(map(held_out, clauses))} of {len(clauses)} clauses kept out of training")
     print("\n".join(found) or "no problems found")
