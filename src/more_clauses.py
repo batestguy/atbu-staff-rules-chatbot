@@ -91,7 +91,7 @@ RELABEL = {"guidelines-pg-2025": {"24(i)": ("24(h) i) onwards", "24(h)")}}
 # An item whose first words lean on the items before it ('However, an extension ...'): it is given their text
 NEEDS = {"guidelines-pg-2025": {"17(c)": ["17(b)"], "17(p)": ["17(l)", "17(n)"], **{f"1(h)({p})": ["1(h)"] for p in "abcd"}}}
 # Items whose printed numbers jump or run backwards, so that the general method left several of them in one clause
-CUT_AGAIN = {"guidelines-pg-2025": {"61(g)(ii)"}, "policy-research-ethics": {"3.2(xviii)"}}
+CUT_AGAIN = {"guidelines-pg-2025": {"61(g)(ii)"}, "policy-research-ethics": {"3.2(xi)", "3.2(xviii)", "3.2(xxi)"}}
 
 
 # 'harbour. c. Kites': the last word of one item and the start of the next, printed on one line
@@ -119,15 +119,17 @@ def cut_lines(doc, rows):
 
 
 def cut_again(doc, clauses):
-    """Cut the clauses in CUT_AGAIN at every roman number that starts a line. A number the document prints twice gets 'second'."""
+    """Cut the clauses in CUT_AGAIN at every roman number that starts a line, or that stands in one with three letters or more.
+    A number the document prints twice gets 'second'."""
     todo, out = set(CUT_AGAIN.get(doc, ())), []
     for c in clauses:
         if c["section"] not in todo:
-            out.append(c)
+            twice = todo != set(CUT_AGAIN.get(doc, ())) and any(o["section"] == c["section"] for o in out)
+            out.append({**c, "section": c["section"] + " second"} if twice else c)
             continue
         todo.discard(c["section"])
         parent = c["section"].rsplit("(", 1)[0]
-        for part in re.split(r"\n(?=\(?[ivx]+[.)]\s)", c["text"]):
+        for part in re.split(r"\n(?=\(?[ivx]+[.)]\s)| (?=[ivx]{3,}\.\s)", c["text"]):
             label = f"{parent}({re.match(r'^[(]?([ivx]+)', part)[1]})"
             label += " second" if any(o["section"] == label for o in out) else ""
             out.append({**c, "section": label, "text": part})

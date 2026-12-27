@@ -7,7 +7,7 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stages: 4 (search built: 79.1% at 5 rules on the staff rules, 77.1% with all eight documents, gate 95%) and 6 (second locked test, not started).** Stage 5 is done. Done: 800 staff-rule clauses, 766 more from six documents, 150 locked test questions
+**Current stages: 4 (search built: 79.1% at 5 rules on the staff rules, 77.1% with all eight documents, gate 95%) and 6 (second locked test, not started).** Stage 5 is done. Done: 800 staff-rule clauses, 768 more from six documents, 150 locked test questions
 (`eval/test_lock.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
 confirmed as in force and permission is pending. Never use the two drafts as rules.

@@ -116,6 +116,14 @@ def test_items_numbered_out_of_order_are_cut_apart_and_a_leaning_item_gets_what_
         more_clauses.cut_again("d", clauses[:1])
 
 
+def test_an_item_that_starts_in_the_middle_of_a_line_is_cut_off_and_its_number_not_used_twice(monkeypatch):
+    clauses = [{"section": "2(vi)", "text": "vi. fly kites etc xii. eat\nfish"}, {"section": "2(vii)", "text": "vii. part iv. of the log"},
+               {"section": "2(xii)", "text": "xii. sail"}]
+    monkeypatch.setattr(more_clauses, "CUT_AGAIN", {"d": {"2(vi)"}})
+    assert [(c["section"], c["text"]) for c in more_clauses.cut_again("d", clauses)] == [
+        ("2(vi)", "vi. fly kites etc"), ("2(xii)", "xii. eat\nfish"), ("2(vii)", "vii. part iv. of the log"), ("2(xii) second", "xii. sail")]
+
+
 def test_a_changed_title_or_printed_page_cancels_an_ai_check():
     r = {"id": "d:1", "kind": "clause", "chapter_title": "", "section_title": "Kites", "lead_in": "", "text": "Fly.", "page_start": 1, "page_end": 1}
     assert len({more_clauses.fingerprint(x) for x in (r, {**r, "section_title": "Ropes"}, {**r, "printed_page": 2})}) == 3
