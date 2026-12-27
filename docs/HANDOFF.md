@@ -18,8 +18,8 @@ Approved by the owner on 2026-12-27. Picture: `docs/architecture.html`.
 | 2. Clauses | The two staff rules are split into clauses. The owner compared all 91 tables with the PDF number by number (confirmed 2026-12-26) and found no mistakes; 2 of them stay unchecked because the page is cut off. All 40 randomly chosen ordinary clauses also matched. **The number check is finished**: the other 314 clauses with numbers were not looked at, and up to 24 of the 354 could still hold a mistake (95% limit from the sample) |
 | 2. Questions | **The 150 test questions were locked on 2026-12-26** (`eval/test_lock.json`; the questions are on the laptop only). An AI judge checked all 150, the owner 35, including a random 20 with none wrong. **1,852 training examples drafted by AI, 1,777 kept.** The owner checked a random 100: all right (97 marked on the page, 3 confirmed in chat), so it passes (limit 5 wrong) |
 | 3. First training runs | The setup is proven: 20 of 20 invented examples word for word on a free T4, also in the compact version (0 of 20 before). First Memory run done (2B, seed 3407, 8 passes): weak, see below. First Reader run done (3 passes): much stronger. A Memory run with 3 passes was started and is left unfinished on purpose: Memory gets no more training. **No comparison with the untrained model yet**, so nothing shows that training helped |
-| 4. Search (RAG) | **Built and measured on the staff rules: 79.1% at 5 rules, 84.5% at 8; the gate is 95%.** The yardstick models and the untrained 2B with real search have not been run |
-| 5. More documents | Postgraduate regulations and AI policy are split (`src/more_clauses.py`, 302 records, every word kept, second program agrees on all 94 pages). A reviewer found 25 items without their introducing words and some wrong labels; fixed. **No AI or person has checked them yet.** The four scans are being read (`src/read_scans.py`); the second reading, by AI from the pictures, is nearly done; differences go to a judge with planted mistakes (`src/compare_readings.py`, `src/scan_judge.py`). The search does not use any of them yet |
+| 4. Search (RAG) | **Built and measured: with the staff rules alone 79.1% at 5 rules, 84.5% at 8; with all eight documents 77.1% at 5, 82.7% at 8. The gate is 95%.** The yardstick models and the untrained 2B with real search have not been run |
+| 5. More documents | **Done.** Six documents give 757 new rules (`src/more_clauses.py`, `src/scan_clauses.py`), all compared with their pages by AI checkers and all in the search. The four scans were read twice and an AI judge settled the differences. No person has checked them. `src/prompts.py` names all eight documents |
 | 6 and 7. Second test, new examples and search tuning | Not started |
 | 8. DeepSeek manager and LangGraph | Design only. A working prototype for other documents is in `D:\NGORAG`, branch `proto/langgraph-mobile`, `proto_agents/` |
 | 9 to 12. Retrain Reader, final test, web and phone, release | Not started |
@@ -41,11 +41,9 @@ Nothing blocks stage 4. Later:
 
 ## Start here next time
 
-1. **Finish reading the scans** if they stopped: `src/read_scans.py laws-establishment policy-research-ethics policy-ip policy-ict`. It skips
-   pages already read (157 in all). Run at most two at once (`--part 1/2`, `--part 2/2`): this laptop has 4 cores, and three runs were
-   slower than one.
-2. **Second reading**, by Claude looking at each page picture in `data/processed/scans/`, without seeing the first reading. A fresh judge
-   settles the differences. ICT pages hold two printed pages side by side. Then add the four documents to `src/more_clauses.py`.
+1. **Stage 6: the second locked test** (100 questions on the new documents) comes before any new training example. `docs/PLAN.md` has the mix.
+2. **Then questions for the new documents**, so the search can be scored on them. Nothing measures that yet: today's figures only show what
+   the new documents cost the staff questions.
 3. **Finish stage 4.** Try the two yardstick models with `src/score_search.py`. Run the untrained 2B on the practice questions with real
    search (version C): `train.ipynb` without the training part. It will not write our "Source:" line, so mark it with the AI judge.
 4. **Raise the search.** `src/score_search.py` prints what was shown instead: of 302 single questions missed at 5 rules, 169 got another rule
@@ -72,16 +70,20 @@ Known faults to fix when Reader is retrained (stage 9): it asks "senior or junio
 - Do not rerun `src/clauses.py` without need: it clears the checks. To put them back, run
   `src/merge_checks.py data/processed/my_checks.json`; it refuses if any wording changed.
 
-Six other documents are split in stage 5. Four are scans and need text recognition. The two drafts must not be used.
+If a new document's text or split changes, its AI check no longer counts and `src/search.py` leaves the clause out until `src/check_split.py`
+has been run again. `src/more_clauses.py` and `src/scan_clauses.py` can be rerun freely. The two drafts must not be used.
 
 ## What has been checked
 
 | Check | Result |
 |---|---|
 | DeepSeek connection, 2026-12-27 (list of models only; no ATBU text sent) | Key accepted; a deliberately wrong key refused. Model behind `deepseek-flash`: DeepSeek-V4.1-Flash-1214 |
-| `pytest`, 2026-12-27 | 89 passed, 29 of them new (search, scoring, splitting the other documents, comparing the two readings of a scan). The manager and LangGraph are not written |
+| `pytest`, 2026-12-27 | 103 passed, 43 of them new (search, scoring, splitting the other documents, the two readings of a scan, the page check). The manager and LangGraph are not written |
 | Search on 1,443 single questions from the training examples, 2026-12-27 (`src/score_search.py --save bge-small-plurals`) | Every needed rule in the top 5: words 73.6%, meaning 75.3%, both 79.1%. AI wrote the questions from the rules and they need only 618 of 765 rules, so real staff may do worse. A reviewer re-ran the first version (79.5%) and got the same figures |
 | Postgraduate regulations and AI policy, 2026-12-27 (`src/more_clauses.py`) | Every word kept once; a second program reads the same letters and numbers on all 94 pages. Not in the text: the organogram picture on page 7 and two blank mark sheets on pages 35 and 36, whose percentages repeat section 41 |
+| Staff questions with all eight documents in the search, 2026-12-27 (`src/score_search.py --all --save all-documents`) | Every needed rule in the top 5 for 77.1% (79.1% with the staff rules alone), top 20 for 91.5%; chats, all messages, top 5 73.0% (76.7%). Same questions and cautions as above |
+| Two readings of the four scans, 2026-12-27 (`src/compare_readings.py`, `src/scan_judge.py`; Sonnet 5.6 judges, one per document, not told of planted mistakes) | 466 differences judged from the page pictures; the judges caught 79 of 80 planted mistakes (20, 20, 19, 20). One word of the 466 left unsure, in a page foot. One judge said it suspected that some items were planted |
+| Every new clause compared with its page, 2026-12-27 (`src/check_split.py`; five Sonnet 5.6 checkers) | 757 of 757 passed. The checks that count caught 118 of 120 planted mistakes, at least 19 of 20 in each document. A first check of the AI policy caught 18 of 20, so it was thrown out, and a second was not blind, so a fresh checker did the third. They found 9 real faults, all labels or introducing words in the postgraduate regulations, now fixed and checked again. Same model family as the readers, so not an independent audit |
 | `prove_setup.ipynb` on Colab, 2B, free T4, 2026-12-26 | 0 of 20 before, 20 of 20 word for word after 300 steps (about 3 minutes), and 20 of 20 in the compact version (1.32 GB). Peak GPU memory 7.4 GB. Resuming on a new machine from a save was needed on 2026-12-26 (Reader, from its last step) and worked |
 | First Memory run on the 120 practice questions (`src/score_practice.py runs/memory-2B-3407`, 2B at full size, not the compact version) | Named the right rule in 36 of 109, gave every number in 17 of 58, declined 6 of 11 it should decline. Practice error was lowest after pass 2 (0.99) and rose to 1.82 by pass 8, so it was overtrained. Rough automatic marks; the locked test was not used |
 | First Reader run on 134 practice questions, given the right rule (or, on purpose, wrong ones) (`src/score_practice.py runs/reader-2B-3407`, full size) | Named the right rule in 103 of 109, gave every number in 35 of 58 (many of the rest are right but shorter), declined 24 of 25. Practice error 0.36, 0.35, 0.42, lowest after pass 2. Known faults: asks "senior or junior?" when the rule already says; slips on ages and tables. It was handed the rule, so a real search will do worse |
@@ -100,6 +102,11 @@ Six other documents are split in stage 5. Four are scans and need text recogniti
 - Whether any answer suffers from this: 30 staff-rule items stand under a text too long to repeat, so their record lacks it. Only 5 of
   those texts end by bringing in a list (senior 14.B(l)(b)). They were left alone, because the owner's marks and the locked test hold only for the
   exact wording. The other documents do not have the fault.
+- Whether the intellectual property policy was ever approved: the date of Senate approval is blank in the printed text, and editor's notes were
+  left in it. One definition (4.3) is marked for deletion, so it is set aside. The card label says the date is blank.
+- Whether the search finds the rules of the new documents: no question has been written for them yet.
+- Which rule holds where the Act and the senior staff rules disagree: they give different bodies the power to appoint the Vice-Chancellor (Act,
+  First Schedule 3(5); senior 16.A(b)(v)). The Act on the website may be an older text. Reader must show both and say so, not choose.
 - Whether the 2017 staff rules, in effect from 2 January 2018, are still in force.
 - The cut-off salary figures on junior pages 71 and 72 (2 clauses flagged `off_page`; do not use them).
 - Whether any phone can run the 2B model. On the laptop it peaked at about 2 GB, so by our limit a phone needs more than 4 GB.

@@ -10,7 +10,9 @@ every explanation. Three parts work together:
 Without internet, the phone app uses the search and the fine-tuned model alone.
 
 **Status (2026-12-27): search built, not yet good enough.** For 79.1% of 1,443 questions that AI wrote from the staff
-rules, it finds every needed rule in its first 5; the goal is 95%. Real questions may be harder. Done: the two staff rules are split into 800 clauses, 150 test questions are
+rules, it finds every needed rule in its first 5; the goal is 95%. Real questions may be harder.
+Six more documents are now in the search, 757 rules checked against their pages by AI, not by a person; with them the figure is 77.1%.
+Done: the two staff rules are split into 800 clauses, 150 test questions are
 locked, and two first models are trained and kept private. The one that is handed the rule (Reader) did much better on practice questions
 than the one that answers from memory. Neither has been compared with the untrained model, so this does not show that training helped.
 Not built: the DeepSeek and LangGraph part, the web page and the phone app. Permission not given. Nothing released.
@@ -36,7 +38,7 @@ The design, the locked decisions, the gates and the release bar are in [docs/PLA
 |---|---|
 | `trial/` | Early speed trial of the untrained models on a phone and a free web host |
 | `data/` | Document manifest. PDFs and extracted text stay on the laptop |
-| `src/` | `clauses.py` splits the PDFs into clauses; `review_page.py` makes the page for checking them by eye; `merge_checks.py` records the checks; `check_questions.py`, `question_page.py` and `lock_questions.py` do the same for the test questions and lock them; `check_training.py`, `build_training.py` and `sample_page.py` check, build and sample the training examples; `prepare_run.py` sets up one training run. `search.py` and `score_search.py` are the RAG part; `more_clauses.py`, `read_scans.py`, `compare_readings.py` and `scan_judge.py` prepare the other documents. To come: `manager.py` (DeepSeek), `graph.py` (LangGraph) |
+| `src/` | `clauses.py` splits the PDFs into clauses; `review_page.py` makes the page for checking them by eye; `merge_checks.py` records the checks; `check_questions.py`, `question_page.py` and `lock_questions.py` do the same for the test questions and lock them; `check_training.py`, `build_training.py` and `sample_page.py` check, build and sample the training examples; `prepare_run.py` sets up one training run. `search.py` and `score_search.py` are the RAG part; `more_clauses.py`, `read_scans.py`, `compare_readings.py`, `scan_judge.py`, `scan_clauses.py` and `check_split.py` prepare the other documents. To come: `manager.py` (DeepSeek), `graph.py` (LangGraph) |
 | `tests/` | Tests of the splitter and the checks, on invented rules |
 | `notebooks/` | Colab training notebooks |
 | `eval/` | Locked tests, saved answers, scoring |

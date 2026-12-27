@@ -13,7 +13,7 @@ import sys
 from collections import Counter, defaultdict
 
 from check_questions import ROOT
-from search import ASK, MODEL, PROCESSED, Embedder, Search, cached_vectors, query, read_clauses, terms
+from search import ASK, MODEL, PROCESSED, Embedder, Search, cached_vectors, documents, query, read_clauses, terms
 
 KEPT = PROCESSED / "train" / "kept.jsonl"
 PLACES = (1, 3, 5, 8, 10, 20)
@@ -61,17 +61,12 @@ def row(name, s):
     return f"  {name:<26}{s['questions']:>5}  " + "  ".join(f"{k}: {s[k]:6.1%}" for k in PLACES)
 
 
-def documents():
-    """The files to search: the staff rules, and with --all the other documents too."""
-    return ["clauses.jsonl"] + (sorted(f"more/{p.name}" for p in (PROCESSED / "more").glob("*.jsonl")) if "--all" in sys.argv else [])
-
-
 def main():
     records = [json.loads(line) for line in KEPT.read_text(encoding="utf-8").splitlines()]
     records = [r for r in records if r["clauses"]]
     single, chats = [r for r in records if len(r["questions"]) == 1], [r for r in records if len(r["questions"]) > 1]
     embed, folder = Embedder(threads=4), PROCESSED / "vectors"
-    search = Search(read_clauses(documents()), embed, lambda t, e: cached_vectors(t, e, folder))
+    search = Search(read_clauses(documents("--all" not in sys.argv)), embed, lambda t, e: cached_vectors(t, e, folder))
     known = {c["id"] for c in search.clauses}
     print(f"{len(search.clauses)} rules; {len(single)} single questions; {len(chats)} chats; "
           f"{len({i for r in records for i in r['clauses']} - known)} needed rules that can never be shown")
@@ -96,7 +91,7 @@ def main():
         out = PROCESSED / "search_scores"
         out.mkdir(exist_ok=True)
         label = sys.argv[sys.argv.index("--save") + 1]
-        sums = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (KEPT, *(PROCESSED / f for f in documents()), ROOT / "src" / "search.py", ROOT / "src" / "score_search.py", MODEL / "onnx" / "model.onnx")}
+        sums = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (KEPT, *(PROCESSED / f for f in documents("--all" not in sys.argv)), ROOT / "src" / "search.py", ROOT / "src" / "score_search.py", MODEL / "onnx" / "model.onnx")}
         (out / f"{label}.json").write_text(json.dumps({"command": "src/score_search.py " + " ".join(sys.argv[1:]), "sha256": sums, "scores": report, "shown instead at 5, both": instead,
                                                        "missed at 5, both": missed}, ensure_ascii=False, indent=1), encoding="utf-8")
 

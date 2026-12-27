@@ -91,3 +91,13 @@ def test_a_lost_word_or_a_different_number_is_reported(monkeypatch):
     assert compare("x", rows, [{"text": "Pay 50 bells by"}], [])[0] is False
     monkeypatch.setattr(more_clauses, "poppler_pages", lambda pdf, n: ["Pay 60 bells by noon"])
     assert compare("x", rows, [clause], [])[1][0][0] == 1
+
+
+def test_reference_parts_are_found_without_bold_and_a_part_with_its_own_title_takes_no_lead_in():
+    start = [line("1. Kites", 6, 108, True)] + [line("Crews fly kites at noon on most days of the week when the wind is fair.", 6) for _ in range(12)] + \
+            [line("The crews are arranged as below:", 6), line("a. The Captain", 6, 180, True), line("sails.", 6)]
+    rest = [line(f"{n}. Title {n}", 7, 108, True) for n in range(10, 62)] + [line("a. Ropes", 8, 90, True), line("b. Bells", 8, 72), line("a Hot day", 8, 180), line("c Masts", 9, 108)]
+    clauses, _ = split(start + rest, pg_regulations())
+    finish(clauses)
+    assert [c["section"] for c in clauses][-4:] == ["61", "61(a)", "61(b)", "61(c)"]
+    assert next(c for c in clauses if c["section"] == "1(a)")["lead_in"] == ""

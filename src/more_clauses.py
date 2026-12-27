@@ -44,6 +44,10 @@ def pg_regulations():
 
     def heading(row):
         plain_part = now["n"] == 60 and not now["style"] and re.match(r"^l\.\s+Chapter\b", row.text)      # the one part not in bold
+        style_part = now["n"] == 61 and row.x < 120 and re.match(r"^([a-z])\.?\s+([A-Z].*)", row.text)      # 'f Kites', often not in bold
+        if style_part and ord(style_part[1]) == ord(now["part"] or "`") + 1:
+            now["part"] = style_part[1]
+            return (f"61({style_part[1]})", style_part[2])
         if not row.bold and not plain_part or row.page < 6:
             return None
         if now["part"] == "h" and now["n"] == 1 and row.text == "NB":       # stands after the last programme but is about all of them
@@ -123,7 +127,7 @@ def add_lead_ins(clauses):
     by = {re.sub(r" p\d+$", "", c["section"]): c for c in clauses}        # of a text cut at page ends, the last part stands next to the list
     for c in clauses:
         parent = by.get(re.sub(r"\([^()]*\)( p\d+)?$", "", c["section"]))
-        if parent and parent is not c and len(parent["text"]) > MAX_LEAD_IN and parent["section"][0].isdigit():
+        if parent and parent is not c and parent["section_title"] == c["section_title"] and len(parent["text"]) > MAX_LEAD_IN and parent["section"][0].isdigit():
             brings_in = last_sentence(parent["text"])
             if brings_in.endswith((":", "—")) and brings_in not in c["lead_in"]:
                 c["lead_in"] = "\n".join(t for t in (c["lead_in"], brings_in) if t)

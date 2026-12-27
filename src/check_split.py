@@ -2,6 +2,7 @@
 
     .venv\\Scripts\\python.exe src\\check_split.py policy-ai            # writes check/<document>/sheet.json, and the key to .tmp/
     .venv\\Scripts\\python.exe src\\check_split.py policy-ai --round 2  # a new sheet with other mistakes, after a checker failed
+    .venv\\Scripts\\python.exe src\\check_split.py policy-ip --also policy-ai    # and the clauses of policy-ai that no check has passed yet
     .venv\\Scripts\\python.exe src\\check_split.py policy-ai --mark     # reads check/<document>/problems.json
 
 problems.json: {number: {"what": "text", "label", "page", "lead_in" or "other", "printed": the words on the page, "note": ...}} for the items that
@@ -56,7 +57,7 @@ def build(shown, seed=3407, n=PLANTED):
             what, record, printed = planted[i]
             key[number].update(planted=what, printed=printed)
         pages = [record["page_start"], record["page_end"]]
-        items.append({"number": number, "label": record["section"], "pdf_pages": pages, "lead_in": record["lead_in"], "text": record["text"]})
+        items.append({"number": number, "document": record["id"].split(":")[0], "label": record["section"], "pdf_pages": pages, "lead_in": record["lead_in"], "text": record["text"]})
     return items, key
 
 
@@ -67,6 +68,10 @@ def mark(key, problems):
     passed = [v["fingerprint"] for k, v in key.items() if k not in problems and "planted" not in v]
     passed += [key[k]["fingerprint"] for k in caught]          # everything else in these was looked at, and the planted word is not in the record
     return caught, planted, passed, {k: {"id": key[k]["id"], **p} for k, p in problems.items() if k not in caught}
+
+
+def to_show(doc):
+    return [r for r in map(json.loads, (OUT / f"{doc}.jsonl").read_text(encoding="utf-8").splitlines()) if can_be_shown(r)]
 
 
 def main():
@@ -85,7 +90,9 @@ def main():
         path.write_text(json.dumps(sorted(before | set(passed)), indent=0), encoding="utf-8")
         print(f"{len(passed)} clauses passed, {len(real)} to look at")
         return
-    shown = [r for r in map(json.loads, (OUT / f"{doc}.jsonl").read_text(encoding="utf-8").splitlines()) if can_be_shown(r)]
+    shown = to_show(doc)
+    for other in sys.argv[sys.argv.index("--also") + 1:] if "--also" in sys.argv else []:
+        shown += [r for r in to_show(other) if not r["checked_by_ai"]]
     turn = int(sys.argv[sys.argv.index("--round") + 1]) if "--round" in sys.argv else 1
     items, key = build(shown, 3406 + turn)
     (folder / "problems.json").unlink(missing_ok=True)         # an earlier checker's answers do not fit the new sheet

@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from score_search import shares, why
-from search import ASK, Embedder, Search, WordSearch, cached_vectors, merge, query, terms
+from search import ASK, Embedder, Search, WordSearch, cached_vectors, merge, query, ready, terms
 
 BASE = {"chapter_title": "", "section_title": "", "lead_in": "", "kind": "clause", "off_page": False}
 RULES = [{**BASE, "id": "s:1", "text": "Ferry crews may take six hours to read."},
@@ -126,3 +126,19 @@ def test_misses_are_sorted_by_what_was_shown_instead():
              rule("s:2", "senior", "1", "ropes are red"), rule("s:3", "senior", "9", "boats leak")]
     missed = [{"needed": ["s:1"], "found": [i]} for i in ("j:1", "s:2", "s:3")]
     assert why(missed, rules) == {"the near copy from the other book": 1, "another rule from the right chapter": 1, "something else": 1}
+
+
+def test_vectors_are_kept_in_parts_so_one_change_does_not_redo_them_all(tmp_path):
+    calls = []
+
+    def count(texts):
+        calls.append(list(texts))
+        return embed(texts)
+    count.label = "one model"
+    first = cached_vectors(["a umbrella", "b", "c parasol"], count, tmp_path, part=2)
+    again = cached_vectors(["a umbrella", "b", "d kite"], count, tmp_path, part=2)
+    assert calls == [["a umbrella", "b"], ["c parasol"], ["d kite"]] and (first[:2] == again[:2]).all() and len(again) == 3
+
+
+def test_a_new_rule_that_was_not_compared_with_its_page_is_left_out():
+    assert ready({"checked_by_ai": True}) and ready({"id": "a staff rule"}) and not ready({"checked_by_ai": False})

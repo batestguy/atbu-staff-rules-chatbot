@@ -1,6 +1,8 @@
 """Find the rules that answer a question: word search and meaning search, merged by rank. This is the RAG part.
 
-    .venv\\Scripts\\python.exe src\\search.py "How many days of casual leave do I get?"
+    .venv\\Scripts\\python.exe src\\search.py "How many days of casual leave do I get?" [--staff]
+
+It searches all eight documents, or with --staff only the two staff rule books.
 
 Word search is BM25. Meaning search compares vectors from bge-small-en-v1.5 (models/bge-small-en-v1.5, runs on the processor).
 The phone app must give the same rules, so keep every step here simple enough to copy. How well it does: src/score_search.py.
@@ -106,14 +108,18 @@ class Embedder:
         return np.array(out, dtype=np.float32)
 
 
-def cached_vectors(texts, embed, folder, label="rules"):
-    """Vectors take a while to make, so keep them, under a name that changes when the model, its settings or any wording does."""
-    key = hashlib.sha256("\0".join([embed.label, *texts]).encode("utf-8")).hexdigest()[:16]
-    path = folder / f"{label}-{key}.npy"
-    if not path.exists():
-        folder.mkdir(parents=True, exist_ok=True)
-        np.save(path, embed(texts))
-    return np.load(path)
+def cached_vectors(texts, embed, folder, label="rules", part=200):
+    """Vectors take a while to make, so keep them, under a name that changes when the model, its settings or any wording does. They are kept
+    in parts, so a change in one document does not mean making all of them again."""
+    folder.mkdir(parents=True, exist_ok=True)
+    out = []
+    for i in range(0, len(texts), part):
+        some = texts[i:i + part]
+        path = folder / f"{label}-{hashlib.sha256(chr(0).join([embed.label, *some]).encode()).hexdigest()[:16]}.npy"
+        if not path.exists():
+            np.save(path, embed(some))
+        out.append(np.load(path))
+    return np.concatenate(out)
 
 
 def merge(*lists, k=RRF):
@@ -147,12 +153,22 @@ class Search:
         return [self.clauses[i] for i in self.ranked(query(user_turns), how)[:n]]
 
 
-def read_clauses(files=("clauses.jsonl",)):
-    return [json.loads(line) for f in files for line in (PROCESSED / f).read_text(encoding="utf-8").splitlines()]
+def documents(staff_only=False):
+    """The files to search. The first locked test is run on the staff rules only, the second on everything (docs/PLAN.md)."""
+    return ["clauses.jsonl"] + ([] if staff_only else sorted(f"more/{p.name}" for p in (PROCESSED / "more").glob("*.jsonl")))
 
 
-def open_search(files=("clauses.jsonl",)):
-    return Search(read_clauses(files), Embedder(), lambda texts, embed: cached_vectors(texts, embed, PROCESSED / "vectors"))
+def ready(clause):
+    """The new documents carry checked_by_ai. A clause of theirs that has not been compared with its page is left out."""
+    return clause.get("checked_by_ai", True)
+
+
+def read_clauses(files):
+    return [c for f in files for c in map(json.loads, (PROCESSED / f).read_text(encoding="utf-8").splitlines()) if ready(c)]
+
+
+def open_search(staff_only=False):
+    return Search(read_clauses(documents(staff_only)), Embedder(), lambda texts, embed: cached_vectors(texts, embed, PROCESSED / "vectors"))
 
 
 if __name__ == "__main__":
@@ -160,5 +176,5 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     from prompts import name
-    for c in open_search().find(sys.argv[1:]):
-        print(name(c), "|", " ".join(c["text"].split())[:150])
+    for c in open_search("--staff" in sys.argv).find([a for a in sys.argv[1:] if a != "--staff"]):
+        print(name(c), "|", f"({c['label']}) |" if c.get("label") else "", " ".join(c["text"].split())[:150])

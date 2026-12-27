@@ -108,8 +108,8 @@ This is not permission to publish. Putting ATBU text, or a model trained on it, 
 |---|---|---|---|
 | Postgraduate regulations 2025 | 79 | has text | mainly about students |
 | AI policy | 15 | has text | Senate approval not shown |
-| Research ethics 2022 | 40 | scan | |
-| Intellectual property 2022 | 62 | scan | |
+| Research ethics 2022 | 40 | scan | none |
+| Intellectual property 2022 | 62 | scan | date of Senate approval left blank |
 | ICT policy 2021-2025 | 27 | mostly scan | printed period has ended |
 | ATBU Act | 28 | scan | later amendments not checked |
 
@@ -226,3 +226,4 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
 - 2026-12-27: The project is no longer free to run: DeepSeek is charged by use.
 - 2026-12-27: Work on stage 5 began while stage 4 was still open, at the owner's request to add the remaining documents. Stage 6 still comes before any new training example.
 - 2026-12-27: What the search gate is measured on, made exact before any tuning: all the kept training examples that need a rule, singles and chats (searched with all the user's messages), at the number of rules Reader will be shown. Once the search is trained on such questions, each one is scored by a version that did not train on it or on a near copy of its rules (the 5 parts in stage 7). The 95% is unchanged.
+- 2026-12-27: The intellectual property policy gets a label, "date of Senate approval left blank", because its printed text still has a blank there. A clause of a new document is shown only after an AI checker that caught at least 95% of planted mistakes has compared it with its page.
