@@ -34,7 +34,7 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-**When to go on with the re-ranker trial.** On 2026-12-29 the owner chose to try a re-ranker first, then paused it once the small model was done; the larger one comes later. The plan allows going on to stage 8 under 95% only after both the
+**Whether to train the larger re-ranker or leave it out** (see "Start here next time"). On 2026-12-29 the owner chose to try a re-ranker first, then paused it once the small model was done; the larger one comes later. The plan allows going on to stage 8 under 95% only after both the
 re-ranker and the everyday phrasings have been tried.
 
 Later:
@@ -49,10 +49,19 @@ Later:
 
 ## Start here next time
 
-1. **Finish the re-ranker trial when the owner says so:** `bash notebooks/run_alone_on_colab.sh rerank rerank-1` in WSL, then `src/rerank.py score rerank-1`. It goes on from what
-   is in `runs/rerank-1` (only on this laptop: keep it); 5 trainings of the larger model are left, a guess of 2 to 3 hours. `score` says "Nothing is chosen yet" until then. How it is judged is
-   fixed in `docs/PLAN.md`, Changes, 2026-12-29. Still to do after that: the time on the laptop (not measured for either model), and training the chosen one on all the questions.
-   First see that `ls /mnt/d` works in WSL; on 2026-12-29 it said "No such device", and restarting WSL is the likely cure (not tried).
+1. **The next phase: finish stage 7, then stage 8.** In this order:
+   1. **Time the small re-ranker on the laptop** (advised first; quick, no Colab). 50 rules a question, 2 threads. Its tokenizer is in `models/ettin-reranker-32m-v1/`; `onnx/model.onnx`
+      (127,737,036 bytes) is still to be downloaded from `cross-encoder/ettin-reranker-32m-v1` at the revision pinned in `src/rerank.py`. The untrained file will do: training does not
+      change the speed. Over 2 seconds a question means online version only (`docs/PLAN.md`). A phone will be slower than the laptop.
+   2. **Settle the larger model: the owner decides.** Train it (5 trainings, a guess of 2 to 3 hours) or leave it out and record that in `docs/PLAN.md`. By the rule
+      fixed beforehand the choice would now be *small, trained, merged with the search's order* (91.3% at 8); the larger one, trained, changes that only if it passes 92.25%.
+      To go on: `bash notebooks/run_alone_on_colab.sh rerank rerank-1` in WSL, then `src/rerank.py score rerank-1`. It continues from `runs/rerank-1` (only on this laptop: keep it).
+      `score` says "Nothing is chosen yet" until all 8 settings are there.
+   3. **Put the chosen one in use:** train it on all the allowed questions on Colab, export it, compare laptop and Colab on a sample, then add it to `src/search.py` with a way back.
+      Not written yet: `notebooks/finish_search.ipynb` and `finish` in `src/tune_search.py` are the pattern. Like the search, it must then never be scored on the practice questions.
+   4. **Everyday phrasings stored with each rule**, the last idea of stage 7. Fix how it is judged before running it. Not designed yet.
+   5. **Stage 8, the manager:** `src/manager.py` (DeepSeek) and `src/graph.py` (LangGraph), on the practice questions, against the fixed steps. Neither is started. Still under 95% by then:
+      go on and report the ceiling, as the plan says. Use `first_found()` for its trials (point 5 below).
 2. **The search in use:** `src/search.py` with `models/atbu-search-1` and meaning search counting three times. The way back is one line, written there. Its honest figure
    is the 5-part one from `src/tune_search.py score search-2`. `src/score_search.py` scores the untrained model on purpose, because the one in use learned from those questions.
 3. **To train the search again** (new rules or new questions): `src/tune_search.py make <run>`, `run_alone_on_colab.sh tune_search <run>`, `score <run>`,
@@ -77,6 +86,12 @@ Known faults to fix when Reader is retrained (stage 9): it asks "senior or junio
 - Training runs: `src/build_training.py`, `src/prepare_run.py memory|reader 2B <seed>`, then in WSL
   `bash notebooks/run_on_colab.sh train <name>`. Every save is copied to `runs/<name>/`. After an interruption, run the same line again.
   Free Colab gives one machine at a time.
+- **If `run_alone_on_colab.sh` stops saving, look at drive D before blaming the internet.** On 2026-12-29 WSL lost sight of it half way ("No such device") for at least 15 minutes, while the
+  machine worked on. The files were fetched into WSL's own `/tmp` and copied over; checksums matched. Later the same evening WSL saw the drive again without help. The script now stops
+  and says so; that new check has not met a real case yet.
+- **The larger re-ranker and the phone** (the assistant's judgement, nothing measured): probably too slow, as each question means 50 readings with a model about 5 times the size of the small one, and
+  about 600 MB before compacting, beside Reader's 1.3 GB. It suits the online version. If the small one is slow too, re-ordering only the first 20 rules costs less work;
+  what that loses can be worked out from the scores in `runs/rerank-1`. That would be a new setting, so record it in `docs/PLAN.md` before looking.
 - **On a weak internet line use `run_alone_on_colab.sh`.** The notebook goes on without us and the laptop looks in with short calls. On 2026-12-29 the old script hung for an
   hour when the line dropped, and Colab took back three machines, each about 20 minutes after the last live connection to the notebook had closed, even while it was
   training and the CLI's keep-alive was working. The cause is not confirmed: it fits all three losses. The script now keeps a connection open, and the next long run
@@ -103,7 +118,7 @@ has been run again. `src/more_clauses.py` and `src/scan_clauses.py` can be rerun
 | DeepSeek connection, 2026-12-27 (list of models only; no ATBU text sent) | Key accepted; a deliberately wrong key refused. Model behind `deepseek-flash`: DeepSeek-V4.1-Flash-1214 |
 | `pytest`, 2026-12-29 | 135 passed, all in one run in the usual order. `tests/test_lock.py` fails if it runs after `tests/test_training.py` in the same command: `src/sample_page.py` changes a list that `src/question_page.py` shares. An old fault, not fixed. The manager and LangGraph are not written |
 | **Search trained on our questions, 2026-12-29** (`src/tune_search.py score search-2`; 2,881 questions, 1,533 rules, 5 parts) | Every needed rule in the first 5 / first 8: untrained 69.3% / 76.2%, **chosen setting 80.6% / 86.3%** (one wrong rule beside each right one, 3 passes, meaning counting three times). At 8 by document: staff rules 89.1%, postgraduate 87.6%, ICT 85.0%, ethics 82.4%, Act 81.8%, AI 80.6%, intellectual property 73.8%. Untrained larger models at best 83.1% (Qwen3-Embedding-0.6B). Chosen from 12 settings by a rule fixed beforehand, on the same questions, which flatters it a little. About 1 of the 10 points at 8 comes from the new merge alone (untrained with it: 77.3%). Gain at 8: 10.1 points, 95% interval 8.6 to 11.6 (questions resampled by rule; `.tmp/noise.py`, not kept in git). One seed; AI wrote the questions from the rules and AI judges checked them. Close relatives of a question's rules were kept out of the training that scored it (`relatives()`); within one batch a near copy can still act as a wrong example |
-| **Re-ranker trial, unfinished, 2026-12-29** (`src/rerank.py score rerank-1`; same 2,881 questions and 5 parts, first 50 rules put in a new order) | Every needed rule in the first 5 / first 8, against 80.6% / 86.3% for the search alone. New order alone, then merged with the search's: small as it is 79.5% / 83.7%, 83.3% / 88.2%; **small trained by us 86.2% / 90.0%, 87.2% / 91.3%**; larger as it is 85.8% / 89.4%, 85.6% / 90.7%; larger trained: not run. No order can pass 97.2%. One seed; same questions and cautions as above. A `reviewer` agent recomputed the four untrained rows and the search alone, and found no training list with a rule, or a close relative of one, from the part it was scored on; the trained rows were not recomputed by it |
+| **Re-ranker trial, unfinished, 2026-12-29** (`src/rerank.py score rerank-1`; same 2,881 questions and 5 parts, first 50 rules put in a new order) | Every needed rule in the first 5 / first 8, against 80.6% / 86.3% for the search alone. New order alone, then merged with the search's: small as it is 79.5% / 83.7%, 83.3% / 88.2%; **small trained by us 86.2% / 90.0%, 87.2% / 91.3%**; larger as it is 85.8% / 89.4%, 85.6% / 90.7%; larger trained: not run. At 8 by document for the best so far: staff rules 93.4%, postgraduate 93.0%, Act 88.8%, ICT 88.2%, AI 88.0%, ethics 85.5%, intellectual property 81.9%. No order can pass 97.2%. One seed; same questions and cautions as above. A `reviewer` agent recomputed the four untrained rows and the search alone, and found no training list with a rule, or a close relative of one, from the part it was scored on; the trained rows came later and were only counted a second way by the assistant. It advised a review by another model family before publishing the code; that has not been done |
 | What is still missed, same run | All needed rules in the first 20 for 94.3%, 50 for 97.2%, 100 for 98.4%. At 8: questions needing one rule 89.8% (2,435), two rules 69.8% (414), three or more 34.4% (32) |
 | The model in use, 2026-12-29 (`runs/search-2-final`) | Trained on all 2,862 questions allowed in training. The exported file agrees with the model on 4,414 texts (least agreement 0.9999998); the laptop agrees with Colab on all 442 sample texts (least agreement 0.9999999, checked by the reviewer). 134 MB. No honest score of its own: it has seen the practice questions |
 | Eight everyday questions typed into the new search, 2026-12-29 | Judged by the assistant only: a right rule among the first 4 for casual leave, who owns an app, ChatGPT, the Vice-Chancellor and research on patients; not for paternity leave (no rule found with that word), changing a supervisor, or being watched on the campus network. 20 to 150 ms each on the laptop |
