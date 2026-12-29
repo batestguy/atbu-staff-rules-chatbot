@@ -7,8 +7,8 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 7 (new examples and search tuning; stage 4's search is built: 74.6% at 5 rules on 2,091 practice questions, gate 95%).** Training bge-small
-raised staff questions from 76.5% to 83.1% in first trials; nothing trained is in use yet. Stages 5 and 6 are done. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
+**Current stage: 7 (a re-ranker is being tried, `src/rerank.py`, paused by the owner before the larger model is trained: nothing chosen yet; then everyday phrasings; stage 8 only after both).** The trained search is in use:
+every needed rule in the first 5 for 80.6% and first 8 for 86.3% of 2,881 practice questions (untrained 69.3% and 76.2%; gate 95%). Stages 1 to 6 are done but for the phone trial and the untrained 2B with real search. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
 (`eval/test_lock.json`, `eval/test_lock_2.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
 confirmed as in force and permission is pending. Never use the two drafts as rules.
@@ -53,8 +53,9 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 .venv\Scripts\python.exe src\review_page.py                                  # page for the number check
 .venv\Scripts\python.exe src\merge_checks.py my_checks.json                  # owner's marks into the clauses
 .venv\Scripts\python.exe src\search.py "a question"                          # the rules the search finds
-.venv\Scripts\python.exe src\score_search.py                                 # how often it finds them
-.venv\Scripts\python.exe src\tune_search.py make|score <run>                 # training the search on Colab
+.venv\Scripts\python.exe src\score_search.py                                 # how often the untrained search finds them
+.venv\Scripts\python.exe src\tune_search.py make|score|finish <run> ...      # training the search on Colab
+.venv\Scripts\python.exe src\rerank.py make|score ...                         # trial of a second step that re-orders the first 50
 .venv\Scripts\python.exe src\more_clauses.py                                 # the other documents to clauses
 .venv\Scripts\python.exe src\scan_clauses.py                                 # the scanned ones, from the settled text
 .venv\Scripts\python.exe src\check_split.py policy-ai                        # sheet for an AI to check them against the page
@@ -77,7 +78,8 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 
 ## Search, manager and graph (the last two not written yet)
 
-- `src/search.py` (BM25 plus bge-small, merged by rank); `src/score_search.py --save <label>` scores it. Every change gets a before and after
+- `src/search.py` (BM25 plus our trained bge-small, `models/atbu-search-1`, merged by rank, meaning counting three times). It was trained on the practice
+  questions, so never score it on them, nor run them through it to test the manager or Reader (use `first_found()` in `src/rerank.py`): its figure comes from `src/tune_search.py score search-2`. `src/score_search.py --save <label>` scores the untrained one. Every change gets a before and after
   figure. Rule vectors are kept in `data/processed/vectors/`, named by a checksum of the model, its settings and the wording.
 - A clause of the six new documents is searched only if `checked_by_ai` is true; any change to it, titles included, cancels the check. Run `check_split.py <doc> --few`.
 - Only `clause` and `table` records are shown. `heading`, `front`, `sample`, `off_page` and `doubtful` never are.
@@ -107,13 +109,16 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 
 - `run_on_colab.sh <notebook>` (from WSL) runs a notebook part by part on a free T4 and copies each save to `runs/`. Run it again to go on
   after an interruption. Notebooks write to `saved/` through `once()` and `pack()`, and train with `resume_from_checkpoint`.
+- `run_alone_on_colab.sh <notebook> <run>` does the same for a weak internet line: the notebook goes on when the line drops. Use it for `tune_search` and
+  `finish_search`. Three machines were taken back about 20 minutes after the last live connection closed, so the script keeps one open. `train.ipynb` has not been tried with it.
 - Real runs: `src/build_training.py` makes the sets, `src/prepare_run.py memory|reader 2B <seed>` fills `runs/<name>/`, then
   `run_on_colab.sh train <name>`. Runs are never overwritten. Free Colab gives one machine at a time.
 - The Colab access pass dies after an hour; `renew_colab_pass.py` renews it and can take back a machine the CLI has dropped. Do that before
   retraining anything. `src/plot_curves.py <runs>` draws the learning curves; `src/score_practice.py` gives rough practice scores.
 - `src/judge_training.py` has two AI judges check the examples for the new documents; `src/build_training.py` leaves out what they have not passed.
-- `src/tune_search.py make <run>`, `run_on_colab.sh tune_search <run>`, `src/tune_search.py score <run>` train and score the search model in 5 parts.
-  Rules kept out for a locked test are never used in it, not even as wrong examples.
+- `src/tune_search.py make <run>`, `run_alone_on_colab.sh tune_search <run>`, `src/tune_search.py score <run>` train and score the search model in 5 parts;
+  `finish <run> <training> <new run>` and the notebook `finish_search` train the chosen setting on everything. Rules kept out for a locked test, and their close
+  relatives (`relatives()`: half the words shared, 15 words in a row the same, or one introduces the other), are never used in it, not even as wrong examples.
 - `src/prompts.py` holds the instructions to the model. Training, testing, web and phone must use those exact words.
 - Examples a judge rejects go in `data/processed/train_draft/drop.json` with the reason. Never tune on the locked test.
 - `prove_setup.ipynb` holds invented rules only. It must reach 20 of 20 before any ATBU training.

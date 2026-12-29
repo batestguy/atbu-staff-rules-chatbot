@@ -33,7 +33,7 @@ if ! alive; then
     alive || { echo "No GPU session. Run this again later."; exit 1; }
     : > "$out/done.txt"
     echo "import os; os.makedirs('/content/saved', exist_ok=True)" | colab exec -s "$session" 2>&1 | quiet
-    for f in "$out"/*.jsonl "$out"/*.tar "$out"/*.json; do
+    for f in "$out"/*.jsonl "$out"/*.tar "$out"/*.npz "$out"/*.json; do
         [ -f "$f" ] || continue
         echo "putting back $(basename "$f")"
         colab upload -s "$session" "$f" "/content/saved/$(basename "$f")" 2>&1 | quiet

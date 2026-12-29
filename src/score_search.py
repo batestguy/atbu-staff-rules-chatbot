@@ -3,7 +3,8 @@
     .venv\\Scripts\\python.exe src\\score_search.py [--all] [--save label]
 
 The questions are all the kept training examples (data/processed/train/kept.jsonl), not only the 120 set aside for practice. AI wrote
-them from the rules, so they share words with the rules and flatter the search. The search has not been trained on them.
+them from the rules, so they share words with the rules and flatter the search. This scores the untrained model with both searches counted
+the same: the one in use learned from these very questions, so its honest figure comes from src/tune_search.py score.
 Without --all it searches the staff rules only and asks only the questions they answer. With --all it searches all eight documents, asks
 everything and gives the staff questions a row of their own. --save writes data/processed/search_scores/<label>.json with the figures, the settings and the
 checksums of what was used.
@@ -14,7 +15,7 @@ import sys
 from collections import Counter, defaultdict
 
 from check_questions import ROOT
-from search import ASK, MODEL, PROCESSED, Embedder, Search, cached_vectors, documents, query, read_clauses, terms
+from search import ASK, PLAIN_MODEL, PROCESSED, Embedder, Search, cached_vectors, documents, query, read_clauses, terms
 
 KEPT = PROCESSED / "train" / "kept.jsonl"
 PLACES = (1, 3, 5, 8, 10, 20)
@@ -71,7 +72,7 @@ def main():
     records = [json.loads(line) for line in KEPT.read_text(encoding="utf-8").splitlines()]
     records = [r for r in records if r["clauses"] and ("--all" in sys.argv or books(r) == {"staff rules"})]
     single, chats = [r for r in records if len(r["questions"]) == 1], [r for r in records if len(r["questions"]) > 1]
-    embed, folder = Embedder(threads=4), PROCESSED / "vectors"
+    embed, folder = Embedder(PLAIN_MODEL, threads=4), PROCESSED / "vectors"
     search = Search(read_clauses(documents("--all" not in sys.argv)), embed, lambda t, e: cached_vectors(t, e, folder))
     known = {c["id"] for c in search.clauses}
     print(f"{len(search.clauses)} rules; {len(single)} single questions; {len(chats)} chats; "
@@ -99,7 +100,7 @@ def main():
         out = PROCESSED / "search_scores"
         out.mkdir(exist_ok=True)
         label = sys.argv[sys.argv.index("--save") + 1]
-        sums = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (KEPT, *(PROCESSED / f for f in documents("--all" not in sys.argv)), ROOT / "src" / "search.py", ROOT / "src" / "score_search.py", MODEL / "onnx" / "model.onnx")}
+        sums = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (KEPT, *(PROCESSED / f for f in documents("--all" not in sys.argv)), ROOT / "src" / "search.py", ROOT / "src" / "score_search.py", PLAIN_MODEL / "onnx" / "model.onnx")}
         (out / f"{label}.json").write_text(json.dumps({"command": "src/score_search.py " + " ".join(sys.argv[1:]), "sha256": sums, "scores": report, "shown instead at 5, both": instead,
                                                        "missed at 5, both": missed}, ensure_ascii=False, indent=1), encoding="utf-8")
 

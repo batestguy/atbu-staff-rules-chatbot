@@ -3,9 +3,10 @@
 The pass lasts about an hour and Colab CLI 0.6.0 never renews it, so after an hour copies fail and the CLI drops the session
 although the machine is still running. Colab's own list of the account's machines comes with a fresh pass.
 
-    python3 notebooks/renew_colab_pass.py SESSION                      renew; prints nothing
+    python3 notebooks/renew_colab_pass.py SESSION                      renew, and start the keep-alive again if it died; prints nothing
     python3 notebooks/renew_colab_pass.py SESSION ENDPOINT [KERNEL]    take back a machine the CLI has dropped
 """
+import os
 import sys
 
 from colab_cli.common import state
@@ -21,6 +22,9 @@ if machine is None:
 fresh = {"token": machine.runtime_proxy_info.token, "url": machine.runtime_proxy_info.url}
 known = state.store.get(name)      # again: another command may have written to it meanwhile
 if known:
+    running = f"/proc/{known.keep_alive_pid}/cmdline"
+    if not (os.path.exists(running) and b"keep-alive" in open(running, "rb").read()):      # it dies when WSL is closed, and then Colab may take the machine
+        fresh["keep_alive_pid"] = spawn_keep_alive(wanted, name, auth_provider=state.auth_provider, config_path=state.config_path)
     state.store.add(known.model_copy(update=fresh))
 else:
     back = SessionState(name=name, endpoint=wanted, variant="GPU", accelerator=machine.accelerator.value, kernel_id=kernel, **fresh)

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-27. Read this first, then `CLAUDE.md` (rules) and `docs/PLAN.md` (design, gates and release bar).
+Last updated 2026-12-29. Read this first, then `CLAUDE.md` (rules) and `docs/PLAN.md` (design, gates and release bar).
 This file is public: no ATBU text, no personal details.
 
 ## The design in four lines
@@ -18,14 +18,14 @@ Approved by the owner on 2026-12-27. Picture: `docs/architecture.html`.
 | 2. Clauses | The two staff rules are split into clauses. The owner compared all 91 tables with the PDF number by number (confirmed 2026-12-26) and found no mistakes; 2 of them stay unchecked because the page is cut off. All 40 randomly chosen ordinary clauses also matched. **The number check is finished**: the other 314 clauses with numbers were not looked at, and up to 24 of the 354 could still hold a mistake (95% limit from the sample) |
 | 2. Questions | **The 150 test questions were locked on 2026-12-26** (`eval/test_lock.json`; the questions are on the laptop only). An AI judge checked all 150, the owner 35, including a random 20 with none wrong. **1,852 training examples drafted by AI, 1,777 kept.** The owner checked a random 100: all right (97 marked on the page, 3 confirmed in chat), so it passes (limit 5 wrong) |
 | 3. First training runs | The setup is proven: 20 of 20 invented examples word for word on a free T4, also in the compact version (0 of 20 before). First Memory run done (2B, seed 3407, 8 passes): weak, see below. First Reader run done (3 passes): much stronger. A Memory run with 3 passes was started and is left unfinished on purpose: Memory gets no more training. **No comparison with the untrained model yet**, so nothing shows that training helped |
-| 4. Search (RAG) | **Built and measured; the gate is 95% and it is not met.** On the 2,091 practice questions that count today (staff rules, postgraduate regulations, AI policy), every needed rule is in the first 5 for 74.6%, first 8 for 80.9%, first 20 for 90.1%. The two larger models have been tried (below). The untrained 2B with real search has not been run |
+| 4. Search (RAG) | **Built and trained; the gate is 95% and it is not met.** On 2,881 practice questions about all eight documents, every needed rule is in the first 5 for 80.6%, first 8 for 86.3%, first 20 for 94.3% (before training 69.3%, 76.2%, 87.0%). The untrained 2B with real search has not been run |
 | 5. More documents | **Done.** Six documents give 768 new clauses (`src/more_clauses.py`, `src/scan_clauses.py`), all compared with their pages by AI checkers and all in the search. The four scans were read twice and an AI judge settled the differences. No person has checked them. `src/prompts.py` names all eight documents |
 | 6. Second locked test | **Locked on 2026-12-27** (`eval/test_lock_2.json`): 100 questions on the six new documents, 98 rules used, 50 rules kept out of training. Two AI judges passed every question; no person has checked it. Nobody opens it again until the final run |
-| 7. New examples and search tuning | **Under way.** 1,344 examples written for the six new documents. The postgraduate and AI ones are judged and in use; the Act, ICT, intellectual property and ethics ones are not, and are left out. Training bge-small works: staff questions rose from 76.5% to 83.1% in the first trials. Nothing trained is in use yet |
+| 7. New examples and search tuning | **Under way: the trained search is short of the gate. A re-ranker is being tried (`src/rerank.py`, `runs/rerank-1`): the small one, trained, brings 86.3% to 91.3% at 8 rules. Paused by the owner before the larger one is trained, so nothing is chosen or in use. The everyday phrasings come after it.** All 1,344 examples for the six new documents are judged by two AI judges: 3,032 of 3,196 examples are in use. The trained search is in use on the laptop since 2026-12-29 (`models/atbu-search-1`) |
 | 8. DeepSeek manager and LangGraph | Design only. A working prototype for other documents is in `D:\NGORAG`, branch `proto/langgraph-mobile`, `proto_agents/` |
 | 9 to 12. Retrain Reader, final test, web and phone, release | Not started |
 
-On GitHub: the work since the combined design is on the branch `rag-langgraph`, pushed on 2026-12-27 at the owner's order and not merged
+On GitHub: the work since the combined design is on the branch `rag-langgraph`, last pushed on 2026-12-29 at the owner's order and not merged
 into `main`. Every commit was checked first for ATBU text, test questions and keys: only document titles were found. Pushing needs the
 owner's order each time.
 
@@ -34,10 +34,8 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-The search work can go on without the owner. One thing is waiting now:
-
-0. **May the judging of the Act, ICT, intellectual property and ethics questions be started again,** after a safety filter stopped three judges
-   (point 4 below)? Until then those four documents are neither measured nor trained on.
+**When to go on with the re-ranker trial.** On 2026-12-29 the owner chose to try a re-ranker first, then paused it once the small model was done; the larger one comes later. The plan allows going on to stage 8 under 95% only after both the
+re-ranker and the everyday phrasings have been tried.
 
 Later:
 
@@ -51,25 +49,23 @@ Later:
 
 ## Start here next time
 
-1. **Finish the search training trial, if it was cut off.** `runs/search-pilot` (staff questions only) had two of its three trials back when this was
-   written; `hard-long` was still running on Colab. In WSL: `bash notebooks/run_on_colab.sh tune_search search-pilot`, then
-   `src/tune_search.py score search-pilot`. Release the machine afterwards (`colab stop -s atbu-search-pilot`); free Colab gives one at a time.
-2. **Then the run that counts:** `runs/search-1` is made and not yet run. It holds 2,091 questions: staff rules, postgraduate regulations and AI
-   policy. Same two commands with `search-1`. It also encodes everything again with the two larger models, about 5 minutes. If the rules or
-   the kept questions change first, make a new one with `src/tune_search.py make <name>`: runs are never overwritten.
-3. **Then, if still under 95%:** try giving meaning search more weight than word search (after training, meaning alone beat the merge), 8 rules
-   instead of 5, everyday phrasings stored with each rule, and a small re-ranker, in that order. Choosing between trials on the same questions flatters the
-   winner a little, so say so. When a setting is chosen, train it on all the questions, export it to ONNX and point `Embedder` at it: neither
-   the export nor its size on the phone has been tried.
-4. **Judging sheets e and f is on hold (owner to decide).** Sheets d, e and f are in `data/processed/train_judge/`, instructions in `.tmp/stage7/JUDGE.md`.
-   Three Sonnet 5.6 judges were stopped by an automatic safety filter ("looked like a request for Claude's internal reasoning"): one on e,
-   two on f. The cause is not known; two judges on d and one on f finished with the same instructions. They were not restarted and the instructions were
-   not reworded to get past the filter. Ask the owner before starting any. When a sheet has answers from both judges (`e_a.json`, `e_b.json` and so on),
-   run `src/judge_training.py mark`, then `src/build_training.py`. A judge who catches fewer than 21 of the 22 spoiled copies is replaced.
-   The answer keys are in `.tmp/train_judge_key_*.json`: do not clear `.tmp/`, and never show the keys to a judge.
-5. **Do not rerun `src/judge_training.py make`:** it would deal new sheets, and it refuses while verdicts exist.
-6. **The code of this stage has tests but no `reviewer` agent has read it.** Do that before relying on the figures of `search-1`.
-7. **Still open from stage 4:** the untrained 2B on the practice questions with real search (version C): `train.ipynb` without the training part.
+1. **Finish the re-ranker trial when the owner says so:** `bash notebooks/run_alone_on_colab.sh rerank rerank-1` in WSL, then `src/rerank.py score rerank-1`. It goes on from what
+   is in `runs/rerank-1` (only on this laptop: keep it); 5 trainings of the larger model are left, a guess of 2 to 3 hours. `score` says "Nothing is chosen yet" until then. How it is judged is
+   fixed in `docs/PLAN.md`, Changes, 2026-12-29. Still to do after that: the time on the laptop (not measured for either model), and training the chosen one on all the questions.
+   First see that `ls /mnt/d` works in WSL; on 2026-12-29 it said "No such device", and restarting WSL is the likely cure (not tried).
+2. **The search in use:** `src/search.py` with `models/atbu-search-1` and meaning search counting three times. The way back is one line, written there. Its honest figure
+   is the 5-part one from `src/tune_search.py score search-2`. `src/score_search.py` scores the untrained model on purpose, because the one in use learned from those questions.
+3. **To train the search again** (new rules or new questions): `src/tune_search.py make <run>`, `run_alone_on_colab.sh tune_search <run>`, `score <run>`,
+   `finish <run> <training> <new run>`, `run_alone_on_colab.sh finish_search <new run>`. Unpack `search_model.tar` into a new folder in `models/`, check it against
+   its `sample.npz`, then change `MODEL` in `src/search.py`. Release the machine and see that `colab sessions` is empty: a stop can fail on a weak line.
+4. **Do not rerun `src/judge_training.py make`:** it would deal new sheets, and it refuses while verdicts exist. The answer keys are only in
+   `.tmp/train_judge_key_*.json`: do not clear `.tmp/`, and never show the keys to a judge.
+5. **Before Reader is retrained (stage 9):** the Memory and Reader sets have not been checked for close relatives of locked-test rules in the stricter sense now used
+   for the search (`relatives()` in `src/tune_search.py`).
+   **And the search in use has seen the practice questions:** on those it learned from it finds every needed rule in the first 8 for 93.6%, against an honest 86.3%. Any trial that
+   runs practice or training questions through the search (the untrained 2B, the manager, Reader's new training sets) must take the rules from `first_found()` in
+   `src/rerank.py`, which uses the model that left out each question's part, or from the untrained model.
+6. **Still open from stage 4:** the untrained 2B on the practice questions with real search (version C): `train.ipynb` without the training part.
    Do it once the search is settled. It will not write our "Source:" line, so it cannot be marked by `src/score_practice.py` alone.
 
 Known faults to fix when Reader is retrained (stage 9): it asks "senior or junior?" when the rule already says (4 of 109), probably because
@@ -81,6 +77,10 @@ Known faults to fix when Reader is retrained (stage 9): it asks "senior or junio
 - Training runs: `src/build_training.py`, `src/prepare_run.py memory|reader 2B <seed>`, then in WSL
   `bash notebooks/run_on_colab.sh train <name>`. Every save is copied to `runs/<name>/`. After an interruption, run the same line again.
   Free Colab gives one machine at a time.
+- **On a weak internet line use `run_alone_on_colab.sh`.** The notebook goes on without us and the laptop looks in with short calls. On 2026-12-29 the old script hung for an
+  hour when the line dropped, and Colab took back three machines, each about 20 minutes after the last live connection to the notebook had closed, even while it was
+  training and the CLI's keep-alive was working. The cause is not confirmed: it fits all three losses. The script now keeps a connection open, and the next long run
+  (31 minutes) ended well; another went on for about an hour with its machine.
 - Setting up a machine takes about 8 minutes. Training took 40 minutes for Memory (8 passes) and 59 for Reader (3 passes).
 - A training longer than an hour used to lose its machine, and one frozen copy cost 25 minutes. Both are fixed in `run_on_colab.sh`;
   neither fix has been through a run longer than an hour. If the CLI drops a machine that `colab sessions` still lists, take it back
@@ -101,7 +101,13 @@ has been run again. `src/more_clauses.py` and `src/scan_clauses.py` can be rerun
 | Check | Result |
 |---|---|
 | DeepSeek connection, 2026-12-27 (list of models only; no ATBU text sent) | Key accepted; a deliberately wrong key refused. Model behind `deepseek-flash`: DeepSeek-V4.1-Flash-1214 |
-| `pytest`, 2026-12-27 | 128 passed (search, scoring, splitting the other documents, the two readings of a scan, the page check, the judging of the second test and of the examples, the parts for search training). The manager and LangGraph are not written |
+| `pytest`, 2026-12-29 | 135 passed, all in one run in the usual order. `tests/test_lock.py` fails if it runs after `tests/test_training.py` in the same command: `src/sample_page.py` changes a list that `src/question_page.py` shares. An old fault, not fixed. The manager and LangGraph are not written |
+| **Search trained on our questions, 2026-12-29** (`src/tune_search.py score search-2`; 2,881 questions, 1,533 rules, 5 parts) | Every needed rule in the first 5 / first 8: untrained 69.3% / 76.2%, **chosen setting 80.6% / 86.3%** (one wrong rule beside each right one, 3 passes, meaning counting three times). At 8 by document: staff rules 89.1%, postgraduate 87.6%, ICT 85.0%, ethics 82.4%, Act 81.8%, AI 80.6%, intellectual property 73.8%. Untrained larger models at best 83.1% (Qwen3-Embedding-0.6B). Chosen from 12 settings by a rule fixed beforehand, on the same questions, which flatters it a little. About 1 of the 10 points at 8 comes from the new merge alone (untrained with it: 77.3%). Gain at 8: 10.1 points, 95% interval 8.6 to 11.6 (questions resampled by rule; `.tmp/noise.py`, not kept in git). One seed; AI wrote the questions from the rules and AI judges checked them. Close relatives of a question's rules were kept out of the training that scored it (`relatives()`); within one batch a near copy can still act as a wrong example |
+| **Re-ranker trial, unfinished, 2026-12-29** (`src/rerank.py score rerank-1`; same 2,881 questions and 5 parts, first 50 rules put in a new order) | Every needed rule in the first 5 / first 8, against 80.6% / 86.3% for the search alone. New order alone, then merged with the search's: small as it is 79.5% / 83.7%, 83.3% / 88.2%; **small trained by us 86.2% / 90.0%, 87.2% / 91.3%**; larger as it is 85.8% / 89.4%, 85.6% / 90.7%; larger trained: not run. No order can pass 97.2%. One seed; same questions and cautions as above. A `reviewer` agent recomputed the four untrained rows and the search alone, and found no training list with a rule, or a close relative of one, from the part it was scored on; the trained rows were not recomputed by it |
+| What is still missed, same run | All needed rules in the first 20 for 94.3%, 50 for 97.2%, 100 for 98.4%. At 8: questions needing one rule 89.8% (2,435), two rules 69.8% (414), three or more 34.4% (32) |
+| The model in use, 2026-12-29 (`runs/search-2-final`) | Trained on all 2,862 questions allowed in training. The exported file agrees with the model on 4,414 texts (least agreement 0.9999998); the laptop agrees with Colab on all 442 sample texts (least agreement 0.9999999, checked by the reviewer). 134 MB. No honest score of its own: it has seen the practice questions |
+| Eight everyday questions typed into the new search, 2026-12-29 | Judged by the assistant only: a right rule among the first 4 for casual leave, who owns an app, ChatGPT, the Vice-Chancellor and research on patients; not for paternity leave (no rule found with that word), changing a supervisor, or being watched on the campus network. 20 to 150 ms each on the laptop |
+| Judges on the Act, ICT, intellectual property and ethics examples, 2026-12-29 (four new Sonnet 5.6 judges, same instructions) | None was stopped by the safety filter this time. Caught 21, 21, 22 and 22 of 22 spoiled copies. With sheet d, 16 examples were taken out. Same model family as the writers |
 | Search on 1,443 single questions from the training examples, 2026-12-27 (`src/score_search.py --save bge-small-plurals`) | Every needed rule in the top 5: words 73.6%, meaning 75.3%, both 79.1%. AI wrote the questions from the rules and they need only 618 of 765 rules, so real staff may do worse. A reviewer re-ran the first version (79.5%) and got the same figures |
 | Postgraduate regulations and AI policy, 2026-12-27 (`src/more_clauses.py`) | Every word kept once; a second program reads the same letters and numbers on all 94 pages. Not in the text: the organogram picture on page 7 and two blank mark sheets on pages 35 and 36, whose percentages repeat section 41 |
 | Search on 2,091 practice questions, all eight documents, 2026-12-27 (`src/score_search.py --all --save all-documents-judged-d`) | Every needed rule in the first 5: all 74.6%; single questions on the staff rules 77.0% (1,440), the postgraduate regulations 74.0% (296), the AI policy 51.5% (97, so a rough figure). AI wrote the questions, told to avoid the rule's own words in at least 4 of 10 |
@@ -137,9 +143,8 @@ has been run again. `src/more_clauses.py` and `src/scan_clauses.py` can be rerun
   exact wording. The other documents do not have the fault.
 - Whether the intellectual property policy was ever approved: the date of Senate approval is blank in the printed text, and editor's notes were
   left in it. One definition (4.3) is marked for deletion, so it is set aside. The card label says the date is blank.
-- How well the search finds the rules of the Act and of the ICT, intellectual property and ethics policies: their practice questions are not judged yet.
 - Whether older "not covered" examples still hold now that six documents were added. `src/build_training.py` leaves out each one that two judges have
-  not passed again, so only 55 are in use; Reader needs more of them before it is retrained.
+  not passed again, so 151 are in use.
 - Which rule holds where the Act and the senior staff rules disagree. They differ on who appoints the Vice-Chancellor (Act, First Schedule 3(5);
   senior 16.A(b)(v)), on who appoints a dean and the vote that removes one (Act, Third Schedule 8(1) and 8(7); senior 15.A(b) and 15.A(f)). The Act
   on the website may be an older text. Reader must show both and say so, not choose.

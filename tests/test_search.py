@@ -59,6 +59,16 @@ def test_a_follow_up_is_searched_with_what_was_said_before():
     assert query(turns) == "What is the umbrella sum? And for juniors?"
 
 
+def test_the_search_counts_meaning_for_more_only_when_told():
+    vectors = {"sail": [1, 0], "kite sail rope": [0, 1]}
+    embed = lambda texts: np.array([vectors.get(t.replace(ASK, ""), [0.0, 0.0]) for t in texts], dtype=float)
+    rules = [{**RULES[0], "id": f"w:{n}", "chapter_title": "", "section_title": "", "lead_in": "", "text": t} for n, t in enumerate(["kite", "sail"])]
+    asked = np.array([1.0, 0.0])
+    order = lambda **kw: Search(rules, embed, lambda t, e: np.array([[0.0, 1.0], [1.0, 0.0]]), **kw).ranked("kite", asked=asked)
+    assert order() == order(weights=(3, 1)) == [0, 1] and order(weights=(1, 99)) == [1, 0]
+    assert Search(rules, embed, weights=(1, 99)).ranked("kite", "words") == [0]
+
+
 @pytest.mark.parametrize("lists, wanted", [
     (([1, 2, 3], [2, 4]), [2, 1, 4, 3]),        # in both lists beats first in one
     (([1, 2], [2, 1]), [1, 2]),                 # a tie keeps the order of the first list
@@ -66,6 +76,15 @@ def test_a_follow_up_is_searched_with_what_was_said_before():
 ])
 def test_merging_by_rank(lists, wanted):
     assert merge(*lists) == wanted
+
+
+def test_a_list_can_count_for_more_and_equal_weights_change_nothing():
+    lists = ([1, 2, 3], [3, 4, 2])
+    assert merge(*lists, weights=(1, 1)) == merge(*lists)
+    assert merge([1, 2], [2, 1]) == [1, 2] and merge([1, 2], [2, 1], weights=(1, 2)) == [2, 1]
+    assert merge([1], [2], weights=(1, 3)) == [2, 1]
+    with pytest.raises(ValueError):
+        merge(*lists, weights=(1,))
 
 
 def test_a_rare_word_counts_for_more_than_a_common_one():

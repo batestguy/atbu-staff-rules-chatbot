@@ -4,8 +4,8 @@
 
 It searches all eight documents, or with --staff only the two staff rule books.
 
-Word search is BM25. Meaning search compares vectors from bge-small-en-v1.5 (models/bge-small-en-v1.5, runs on the processor).
-The phone app must give the same rules, so keep every step here simple enough to copy. How well it does: src/score_search.py.
+Word search is BM25. Meaning search compares vectors from bge-small-en-v1.5, trained further on our practice questions (runs on the processor).
+The phone app must give the same rules, so keep every step here simple enough to copy. How well it does: src/tune_search.py score search-2.
 """
 import hashlib
 import json
@@ -19,7 +19,11 @@ import numpy as np
 from check_questions import ROOT
 
 PROCESSED = ROOT / "data" / "processed"
-MODEL = ROOT / "models" / "bge-small-en-v1.5"      # BAAI/bge-small-en-v1.5, revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a, MIT
+PLAIN_MODEL = ROOT / "models" / "bge-small-en-v1.5"      # BAAI/bge-small-en-v1.5, revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a, MIT
+# In use: the same model after training on our practice questions (runs/search-2-final: 3 passes, one wrong rule beside each right one).
+# onnx/model.onnx is 133,824,117 bytes, sha256 dce4299e205bae479816160bb39b72f44393f2727b87c80f68962c3c37e16324. It learned from ATBU text, so it stays on this laptop.
+# The way back: MODEL = PLAIN_MODEL and WEIGHTS = (1, 1).
+MODEL, WEIGHTS = ROOT / "models" / "atbu-search-1", (1, 3)      # meaning search counts three times (docs/PLAN.md, 2026-12-29)
 ASK = "Represent this sentence for searching relevant passages: "      # bge's own words before a question, never before a rule
 STOP = set("a an and are as at be by can do does for from get have how i if in is it many me much my of on or our the they to up we "
            "what when who will with you your".split())
@@ -122,19 +126,20 @@ def cached_vectors(texts, embed, folder, label="rules", part=200):
     return np.concatenate(out)
 
 
-def merge(*lists, k=RRF):
-    """Reciprocal rank fusion: a rule scores 1/(k + place) in each list. Equal scores keep the order of the first list."""
+def merge(*lists, weights=None, k=RRF):
+    """Reciprocal rank fusion: a rule scores weight/(k + place) in each list, every weight 1 unless given. Equal scores keep the order of the first list."""
     scores = defaultdict(float)
-    for ranked in lists:
+    for ranked, weight in zip(lists, weights or [1] * len(lists), strict=True):
         for place, i in enumerate(ranked, 1):
-            scores[i] += 1 / (k + place)
+            scores[i] += weight / (k + place)
     return sorted(scores, key=lambda i: -scores[i])
 
 
 class Search:
     """words, meaning or both. Give an embedder only when meaning is wanted."""
 
-    def __init__(self, clauses, embed=None, vectors=None):
+    def __init__(self, clauses, embed=None, vectors=None, weights=(1, 1)):
+        self.weights = weights      # of word search and meaning search, when both are used
         self.clauses = [c for c in clauses if can_be_shown(c)]
         texts = [searched_text(c) for c in self.clauses]
         self.words, self.embed = WordSearch(texts), embed
@@ -145,8 +150,10 @@ class Search:
         return np.argsort(-(self.vectors @ asked), kind="stable")[:depth].tolist()
 
     def ranked(self, question, how="both", asked=None):
-        lists = ([self.words.ranked(question)] if how != "meaning" else []) + ([self.by_meaning(question, asked=asked)] if how != "words" else [])
-        return merge(*lists)
+        if how == "words":
+            return self.words.ranked(question)
+        near = self.by_meaning(question, asked=asked)
+        return near if how == "meaning" else merge(self.words.ranked(question), near, weights=self.weights)
 
     def find(self, user_turns, n=5, how=None):
         how = how or ("both" if self.embed else "words")
@@ -168,7 +175,7 @@ def read_clauses(files):
 
 
 def open_search(staff_only=False):
-    return Search(read_clauses(documents(staff_only)), Embedder(), lambda texts, embed: cached_vectors(texts, embed, PROCESSED / "vectors"))
+    return Search(read_clauses(documents(staff_only)), Embedder(), lambda texts, embed: cached_vectors(texts, embed, PROCESSED / "vectors"), WEIGHTS)
 
 
 if __name__ == "__main__":
