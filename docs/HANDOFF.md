@@ -18,10 +18,10 @@ Approved by the owner on 2026-12-27. Picture: `docs/architecture.html`.
 | 2. Clauses | The two staff rules are split into clauses. The owner compared all 91 tables with the PDF number by number (confirmed 2026-12-26) and found no mistakes; 2 of them stay unchecked because the page is cut off. All 40 randomly chosen ordinary clauses also matched. **The number check is finished**: the other 314 clauses with numbers were not looked at, and up to 24 of the 354 could still hold a mistake (95% limit from the sample) |
 | 2. Questions | **The 150 test questions were locked on 2026-12-26** (`eval/test_lock.json`; the questions are on the laptop only). An AI judge checked all 150, the owner 35, including a random 20 with none wrong. **1,852 training examples drafted by AI, 1,777 kept.** The owner checked a random 100: all right (97 marked on the page, 3 confirmed in chat), so it passes (limit 5 wrong) |
 | 3. First training runs | The setup is proven: 20 of 20 invented examples word for word on a free T4, also in the compact version (0 of 20 before). First Memory run done (2B, seed 3407, 8 passes): weak, see below. First Reader run done (3 passes): much stronger. A Memory run with 3 passes was started and is left unfinished on purpose: Memory gets no more training. **No comparison with the untrained model yet**, so nothing shows that training helped |
-| 4. Search (RAG) | **Built and trained; the gate is 95% and it is not met.** On 2,881 practice questions about all eight documents, every needed rule is in the first 5 for 80.6%, first 8 for 86.3%, first 20 for 94.3% (before training 69.3%, 76.2%, 87.0%). The untrained 2B with real search has not been run |
+| 4. Search (RAG) | **Built and trained; the gate is 95% and it is not met.** On 2,881 practice questions about all eight documents, every needed rule is in the first 5 for 85.8% and the first 8 for 90.0% (search without the re-ranker 80.6% and 86.3%; before any training 69.3% and 76.2%). The untrained 2B with real search has not been run |
 | 5. More documents | **Done.** Six documents give 768 new clauses (`src/more_clauses.py`, `src/scan_clauses.py`), all compared with their pages by AI checkers and all in the search. The four scans were read twice and an AI judge settled the differences. No person has checked them. `src/prompts.py` names all eight documents |
 | 6. Second locked test | **Locked on 2026-12-27** (`eval/test_lock_2.json`): 100 questions on the six new documents, 98 rules used, 50 rules kept out of training. Two AI judges passed every question; no person has checked it. Nobody opens it again until the final run |
-| 7. New examples and search tuning | **Under way: the trained search is short of the gate. A re-ranker is being tried (`src/rerank.py`, `runs/rerank-1`): the small one, trained, brings 86.3% to 91.3% at 8 rules. Paused by the owner before the larger one is trained, so nothing is chosen or in use. The everyday phrasings come after it.** All 1,344 examples for the six new documents are judged by two AI judges: 3,032 of 3,196 examples are in use. The trained search is in use on the laptop since 2026-12-29 (`models/atbu-search-1`) |
+| 7. New examples and search tuning | **Under way; one idea is left, the everyday phrasings.** The trained search and the small re-ranker are in use on the laptop since 2026-12-29 (`models/atbu-search-1`, `models/atbu-rerank-1`). All 1,344 examples for the six new documents are judged by two AI judges: 3,032 of 3,196 examples are in use. |
 | 8. DeepSeek manager and LangGraph | Design only. A working prototype for other documents is in `D:\NGORAG`, branch `proto/langgraph-mobile`, `proto_agents/` |
 | 9 to 12. Retrain Reader, final test, web and phone, release | Not started |
 
@@ -34,8 +34,8 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-**Whether to train the larger re-ranker or leave it out** (see "Start here next time"). On 2026-12-29 the owner chose to try a re-ranker first, then paused it once the small model was done; the larger one comes later. The plan allows going on to stage 8 under 95% only after both the
-re-ranker and the everyday phrasings have been tried.
+Nothing at the moment. On 2026-12-29 the owner picked the smaller re-ranker, because the phone app is the final product, and left the larger one out. The plan allows going on to
+stage 8 under 95% once the everyday phrasings have been tried too, or if the owner decides to skip them.
 
 Later:
 
@@ -49,21 +49,18 @@ Later:
 
 ## Start here next time
 
+State at the end of 2026-12-29: no Colab machine is running, nothing is half done, and all work is on the branch `rag-langgraph`. First thing to do: point 1.1, the everyday phrasings, unless the owner skips them.
+
 1. **The next phase: finish stage 7, then stage 8.** In this order:
-   1. **Time the small re-ranker on the laptop** (advised first; quick, no Colab). 50 rules a question, 2 threads. Its tokenizer is in `models/ettin-reranker-32m-v1/`; `onnx/model.onnx`
-      (127,737,036 bytes) is still to be downloaded from `cross-encoder/ettin-reranker-32m-v1` at the revision pinned in `src/rerank.py`. The untrained file will do: training does not
-      change the speed. Over 2 seconds a question means online version only (`docs/PLAN.md`). A phone will be slower than the laptop.
-   2. **Settle the larger model: the owner decides.** Train it (5 trainings, a guess of 2 to 3 hours) or leave it out and record that in `docs/PLAN.md`. By the rule
-      fixed beforehand the choice would now be *small, trained, merged with the search's order* (91.3% at 8); the larger one, trained, changes that only if it passes 92.25%.
-      To go on: `bash notebooks/run_alone_on_colab.sh rerank rerank-1` in WSL, then `src/rerank.py score rerank-1`. It continues from `runs/rerank-1` (only on this laptop: keep it).
-      `score` says "Nothing is chosen yet" until all 8 settings are there.
-   3. **Put the chosen one in use:** train it on all the allowed questions on Colab, export it, compare laptop and Colab on a sample, then add it to `src/search.py` with a way back.
-      Not written yet: `notebooks/finish_search.ipynb` and `finish` in `src/tune_search.py` are the pattern. Like the search, it must then never be scored on the practice questions.
-   4. **Everyday phrasings stored with each rule**, the last idea of stage 7. Fix how it is judged before running it. Not designed yet.
-   5. **Stage 8, the manager:** `src/manager.py` (DeepSeek) and `src/graph.py` (LangGraph), on the practice questions, against the fixed steps. Neither is started. Still under 95% by then:
-      go on and report the ceiling, as the plan says. Use `first_found()` for its trials (point 5 below).
+   1. **Everyday phrasings stored with each rule**, the last idea of stage 7. Fix how it is judged in `docs/PLAN.md` before running it. Not designed yet. To settle first: who writes them (AI, from the rule alone), how many for each rule, whether they are joined to the rule's text or searched beside it, and how much they must add to be kept.
+      The re-ranker's part changes with them, so score both steps together. Phrasings written from the rules must not come from,
+      or be checked against, the practice questions, or the figure means nothing.
+   2. **Stage 8, the manager:** `src/manager.py` (DeepSeek) and `src/graph.py` (LangGraph), on the practice questions, against the fixed steps. Neither is started. If the search is still under 95%:
+      go on and report the ceiling, as the plan says. Take the rules for its trials as described in point 5 below.
+   3. **The phone trial** also has to time the re-ranker: 15 readings a question, typically about 1 second on the laptop, 2.2 at the slowest seen (over the limit of 2), unknown on a phone. The number (`READ_AGAIN` in `src/search.py`) can change, with a new score from
+      `src/rerank.py fewer rerank-1`. The makers' compact version (32 MB) was no faster here and changed the order (least agreement 0.84 on 5 questions), so it is not used; other compact versions were not tried.
 2. **The search in use:** `src/search.py` with `models/atbu-search-1` and meaning search counting three times. The way back is one line, written there. Its honest figure
-   is the 5-part one from `src/tune_search.py score search-2`. `src/score_search.py` scores the untrained model on purpose, because the one in use learned from those questions.
+   is the 5-part one from `src/tune_search.py score search-2`, and with the re-ranker from `src/rerank.py fewer rerank-1`. The re-ranker reads the first 15 rules; `RERANKER = None` turns it off. `src/score_search.py` scores the untrained model on purpose, because the one in use learned from those questions.
 3. **To train the search again** (new rules or new questions): `src/tune_search.py make <run>`, `run_alone_on_colab.sh tune_search <run>`, `score <run>`,
    `finish <run> <training> <new run>`, `run_alone_on_colab.sh finish_search <new run>`. Unpack `search_model.tar` into a new folder in `models/`, check it against
    its `sample.npz`, then change `MODEL` in `src/search.py`. Release the machine and see that `colab sessions` is empty: a stop can fail on a weak line.
@@ -71,9 +68,9 @@ Later:
    `.tmp/train_judge_key_*.json`: do not clear `.tmp/`, and never show the keys to a judge.
 5. **Before Reader is retrained (stage 9):** the Memory and Reader sets have not been checked for close relatives of locked-test rules in the stricter sense now used
    for the search (`relatives()` in `src/tune_search.py`).
-   **And the search in use has seen the practice questions:** on those it learned from it finds every needed rule in the first 8 for 93.6%, against an honest 86.3%. Any trial that
+   **And the search and the re-ranker in use have seen the practice questions:** without the re-ranker, on those it learned from it finds every needed rule in the first 8 for 93.6%, against an honest 86.3%. Any trial that
    runs practice or training questions through the search (the untrained 2B, the manager, Reader's new training sets) must take the rules from `first_found()` in
-   `src/rerank.py`, which uses the model that left out each question's part, or from the untrained model.
+   `src/rerank.py`, which uses the model that left out each question's part, then `first_few()` with the scores in `runs/rerank-1/scores-ettin-32m-trained.npz` (made the same way), or from the untrained model.
 6. **Still open from stage 4:** the untrained 2B on the practice questions with real search (version C): `train.ipynb` without the training part.
    Do it once the search is settled. It will not write our "Source:" line, so it cannot be marked by `src/score_practice.py` alone.
 
@@ -89,9 +86,6 @@ Known faults to fix when Reader is retrained (stage 9): it asks "senior or junio
 - **If `run_alone_on_colab.sh` stops saving, look at drive D before blaming the internet.** On 2026-12-29 WSL lost sight of it half way ("No such device") for at least 15 minutes, while the
   machine worked on. The files were fetched into WSL's own `/tmp` and copied over; checksums matched. Later the same evening WSL saw the drive again without help. The script now stops
   and says so; that new check has not met a real case yet.
-- **The larger re-ranker and the phone** (the assistant's judgement, nothing measured): probably too slow, as each question means 50 readings with a model about 5 times the size of the small one, and
-  about 600 MB before compacting, beside Reader's 1.3 GB. It suits the online version. If the small one is slow too, re-ordering only the first 20 rules costs less work;
-  what that loses can be worked out from the scores in `runs/rerank-1`. That would be a new setting, so record it in `docs/PLAN.md` before looking.
 - **On a weak internet line use `run_alone_on_colab.sh`.** The notebook goes on without us and the laptop looks in with short calls. On 2026-12-29 the old script hung for an
   hour when the line dropped, and Colab took back three machines, each about 20 minutes after the last live connection to the notebook had closed, even while it was
   training and the CLI's keep-alive was working. The cause is not confirmed: it fits all three losses. The script now keeps a connection open, and the next long run
@@ -100,7 +94,7 @@ Known faults to fix when Reader is retrained (stage 9): it asks "senior or junio
 - A training longer than an hour used to lose its machine, and one frozen copy cost 25 minutes. Both are fixed in `run_on_colab.sh`;
   neither fix has been through a run longer than an hour. If the CLI drops a machine that `colab sessions` still lists, take it back
   with `notebooks/renew_colab_pass.py` instead of training again. "Nothing copied after part 00" is normal: there is nothing to copy yet.
-- **Only on this laptop, with no backup:** `runs/` (trained models), `data/processed/` (clauses, examples and the owner's marks) and
+- **Only on this laptop, with no backup:** `runs/` (trained models), `models/atbu-search-1` and `models/atbu-rerank-1` (the two in use; also in `runs/search-2-final` and `runs/rerank-1-final`), `data/processed/` (clauses, examples and the owner's marks) and
   `eval/private/` (both locked tests, with the judges' sheets and answers). They hold ATBU text, so they cannot go on GitHub.
 - The new examples are `d` (postgraduate, AI), `e` (Act, ICT) and `f` (intellectual property, ethics) in `data/processed/train_draft/`. The sets as they were
   before, with 1,777 examples, are in `data/processed/train_staff_only_2026-12-26/`; the older search figures (79.1%, 77.1%) belong to those.
@@ -116,10 +110,13 @@ has been run again. `src/more_clauses.py` and `src/scan_clauses.py` can be rerun
 | Check | Result |
 |---|---|
 | DeepSeek connection, 2026-12-27 (list of models only; no ATBU text sent) | Key accepted; a deliberately wrong key refused. Model behind `deepseek-flash`: DeepSeek-V4.1-Flash-1214 |
-| `pytest`, 2026-12-29 | 135 passed, all in one run in the usual order. `tests/test_lock.py` fails if it runs after `tests/test_training.py` in the same command: `src/sample_page.py` changes a list that `src/question_page.py` shares. An old fault, not fixed. The manager and LangGraph are not written |
+| `pytest`, 2026-12-29 | 138 passed, all in one run in the usual order. `tests/test_lock.py` fails if it runs after `tests/test_training.py` in the same command: `src/sample_page.py` changes a list that `src/question_page.py` shares. An old fault, not fixed. The manager and LangGraph are not written |
 | **Search trained on our questions, 2026-12-29** (`src/tune_search.py score search-2`; 2,881 questions, 1,533 rules, 5 parts) | Every needed rule in the first 5 / first 8: untrained 69.3% / 76.2%, **chosen setting 80.6% / 86.3%** (one wrong rule beside each right one, 3 passes, meaning counting three times). At 8 by document: staff rules 89.1%, postgraduate 87.6%, ICT 85.0%, ethics 82.4%, Act 81.8%, AI 80.6%, intellectual property 73.8%. Untrained larger models at best 83.1% (Qwen3-Embedding-0.6B). Chosen from 12 settings by a rule fixed beforehand, on the same questions, which flatters it a little. About 1 of the 10 points at 8 comes from the new merge alone (untrained with it: 77.3%). Gain at 8: 10.1 points, 95% interval 8.6 to 11.6 (questions resampled by rule; `.tmp/noise.py`, not kept in git). One seed; AI wrote the questions from the rules and AI judges checked them. Close relatives of a question's rules were kept out of the training that scored it (`relatives()`); within one batch a near copy can still act as a wrong example |
-| **Re-ranker trial, unfinished, 2026-12-29** (`src/rerank.py score rerank-1`; same 2,881 questions and 5 parts, first 50 rules put in a new order) | Every needed rule in the first 5 / first 8, against 80.6% / 86.3% for the search alone. New order alone, then merged with the search's: small as it is 79.5% / 83.7%, 83.3% / 88.2%; **small trained by us 86.2% / 90.0%, 87.2% / 91.3%**; larger as it is 85.8% / 89.4%, 85.6% / 90.7%; larger trained: not run. At 8 by document for the best so far: staff rules 93.4%, postgraduate 93.0%, Act 88.8%, ICT 88.2%, AI 88.0%, ethics 85.5%, intellectual property 81.9%. No order can pass 97.2%. One seed; same questions and cautions as above. A `reviewer` agent recomputed the four untrained rows and the search alone, and found no training list with a rule, or a close relative of one, from the part it was scored on; the trained rows came later and were only counted a second way by the assistant. It advised a review by another model family before publishing the code; that has not been done |
-| What is still missed, same run | All needed rules in the first 20 for 94.3%, 50 for 97.2%, 100 for 98.4%. At 8: questions needing one rule 89.8% (2,435), two rules 69.8% (414), three or more 34.4% (32) |
+| **Re-ranker trial, 2026-12-29** (`src/rerank.py score rerank-1`; same 2,881 questions and 5 parts, first 50 rules put in a new order) | Every needed rule in the first 5 / first 8, against 80.6% / 86.3% for the search alone. New order alone, then merged with the search's: small as it is 79.5% / 83.7%, 83.3% / 88.2%; **small trained by us 86.2% / 90.0%, 87.2% / 91.3%**; larger as it is 85.8% / 89.4%, 85.6% / 90.7%; larger trained: not run, left out by the owner. At 8 by document for the best so far: staff rules 93.4%, postgraduate 93.0%, Act 88.8%, ICT 88.2%, AI 88.0%, ethics 85.5%, intellectual property 81.9%. No order can pass 97.2%. One seed; same questions and cautions as above. A `reviewer` agent recomputed the four untrained rows and the search alone, and found no training list with a rule, or a close relative of one, from the part it was scored on; the trained rows came later and were only counted a second way by the assistant. It advised a review by another model family before publishing the code; that has not been done |
+| **Fewer rules for the re-ranker, 2026-12-29** (`src/rerank.py fewer rerank-1`; small trained model, merged; rule fixed beforehand) | At 5 / 8: none 80.6% / 86.3%; 10 rules 85.0% / 88.3%; **15 rules 85.8% / 90.0% (in use)**; 20 86.5% / 90.6%; 30 86.8% / 91.0%; 50 87.2% / 91.3%. Typical time on the laptop with 2 threads, one rule at a time: 15 rules 0.9 s (16 questions), 20 1.1 s, 30 1.4 s, 40 2.2 s, 50 2.75 s (`.tmp/speed3.py`, `.tmp/speed2.py`, not kept in git; timed with the untrained file, the same size). The number was chosen on the same questions, which flatters it a little. A `reviewer` agent recomputed all the shares and found the live search gives the same order as the scored one on 12 questions |
+| The re-ranker in use, 2026-12-29 (`runs/rerank-1-final`) | Trained on all 2,862 questions allowed in training. The exported file agrees with the model on 40 questions of 15 rules (largest gap in a score 0.00001), and the laptop with Colab on the same 40: same order in all. There, typical 1.07 s, slowest 2.17 s. 129 MB. No honest score of its own: it has seen the practice questions |
+| The eight everyday questions again, with the re-ranker, 2026-12-29 | Judged by the assistant only: for being watched on the campus network a monitoring rule is now 5th (10th without the re-ranker); the five that worked still do; still nothing for paternity leave or changing a supervisor. 0.4 to 1.1 s each |
+| What is still missed, search without the re-ranker | All needed rules in the first 20 for 94.3%, 50 for 97.2%, 100 for 98.4%. At 8: questions needing one rule 89.8% (2,435), two rules 69.8% (414), three or more 34.4% (32) |
 | The model in use, 2026-12-29 (`runs/search-2-final`) | Trained on all 2,862 questions allowed in training. The exported file agrees with the model on 4,414 texts (least agreement 0.9999998); the laptop agrees with Colab on all 442 sample texts (least agreement 0.9999999, checked by the reviewer). 134 MB. No honest score of its own: it has seen the practice questions |
 | Eight everyday questions typed into the new search, 2026-12-29 | Judged by the assistant only: a right rule among the first 4 for casual leave, who owns an app, ChatGPT, the Vice-Chancellor and research on patients; not for paternity leave (no rule found with that word), changing a supervisor, or being watched on the campus network. 20 to 150 ms each on the laptop |
 | Judges on the Act, ICT, intellectual property and ethics examples, 2026-12-29 (four new Sonnet 5.6 judges, same instructions) | None was stopped by the safety filter this time. Caught 21, 21, 22 and 22 of 22 spoiled copies. With sheet d, 16 examples were taken out. Same model family as the writers |
@@ -149,6 +146,8 @@ has been run again. `src/more_clauses.py` and `src/scan_clauses.py` can be rerun
 
 ## Not known
 
+- What a reviewer from another model family would say of the search code and its figures. The `reviewer` agent advises one before results are published; not done.
+- How fast the search and the re-ranker are on a phone, and whether they fit beside Reader.
 - How the second test does with a judge from another model family. The reviewer advises that before results are published; it would mean sending
   the locked test to an outside service, so ask the owner. One held-out question may be easier than it looks, because a rule that may be
   used in training says much the same (`eval/private/second/review_note.txt`; read it only with the final results).

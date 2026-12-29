@@ -3,6 +3,8 @@
     .venv\\Scripts\\python.exe src\\rerank.py make search-2 rerank-1     fills runs/rerank-1/ (never in git)
     then, in WSL:  notebooks/run_alone_on_colab.sh rerank rerank-1
     .venv\\Scripts\\python.exe src\\rerank.py score rerank-1             how often every needed rule is among the first, and the setting to use
+    .venv\\Scripts\\python.exe src\\rerank.py fewer rerank-1             the same for the chosen setting when it re-orders only the first few rules
+    .venv\\Scripts\\python.exe src\\rerank.py finish rerank-1 rerank-1-final     then: run_alone_on_colab.sh finish_rerank rerank-1-final
 
 The 50 rules come from the setting chosen in docs/PLAN.md on 2026-12-29, each question searched by the model that left out its part. The
 re-ranker is trained and scored in the same 5 parts, so it too meets only rules that it has not seen.
@@ -16,11 +18,12 @@ import numpy as np
 
 from check_questions import ROOT, off_limits
 from score_search import GATE, books, shares
-from search import DEPTH, WEIGHTS, WordSearch, can_be_shown, documents, merge, read_clauses, searched_text
+from search import DEPTH, READ_AGAIN, WEIGHTS, WordSearch, can_be_shown, documents, first_few, merge, new_order, read_clauses, searched_text
 from tune_search import CLOSE, SHOWN, relatives, wrong_but_near
 
 SEARCH = "hard"     # the training whose vectors are used
 WORTH = 0.03        # docs/PLAN.md, 2026-12-29: a second model is taken only if it adds this much at 8
+LEFT_OUT = {("ettin-150m", "trained")}      # not run: the owner picked the smaller model on 2026-12-29, for the phone
 HOW = ("alone", "with search")      # the new order by itself, or merged with the order of the search; simplest first
 SETTINGS = {"seed": 3407, "epochs": 2, "batch": 8, "learning_rate": 2e-5, "max_tokens": 512, "docs": 10,
             "models": {"ettin-32m": ["cross-encoder/ettin-reranker-32m-v1", "b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd"],
@@ -41,12 +44,6 @@ def first_found(rules, questions, vectors, n=DEPTH):
         place[k] += 1
         out.append([ids[i] for i in merge(word_search.ranked(q["text"]), near, weights=WEIGHTS)[:n]])
     return out
-
-
-def new_order(found, scores, how):
-    """found: rule ids as the search gave them. scores: the re-ranker's, in the same order. Equal scores keep the order of the search."""
-    read_again = [found[i] for i in np.argsort(-np.asarray(scores)[:len(found)], kind="stable")]
-    return read_again if how == "alone" else merge(found, read_again)
 
 
 def make(scored, name):
@@ -84,6 +81,23 @@ def choose(shares_at_8, before):
     return min((s for s, share in shares_at_8.items() if share >= least), key=order, default=None)
 
 
+def finish(scored, name):
+    """Fill a run that trains the chosen setting on all the questions, with nothing left out for scoring."""
+    old, out = ROOT / "runs" / scored, ROOT / "runs" / name
+    if (out / "config.json").exists():
+        sys.exit(f"{out} already exists. Runs are never overwritten.")
+    config, chosen = (json.loads((old / f).read_text(encoding="utf-8")) for f in ("config.json", "scores.json"))
+    model, kind, _ = chosen["chosen"]
+    assert kind == "trained", "the chosen setting needs no training"
+    out.mkdir(parents=True, exist_ok=True)
+    for f, checksum in config["data_sha256"].items():
+        data = (old / f).read_bytes()
+        assert hashlib.sha256(data).hexdigest() == checksum, f"{f} has changed since {scored} was made"
+        (out / f).write_bytes(data)
+    (out / "config.json").write_text(json.dumps({**config, "run": name, "from": scored, "chosen": model, "read_again": READ_AGAIN}, indent=1), encoding="utf-8", newline="\n")
+    print(f"{out}: trains {model} on all the questions")
+
+
 def score(name):
     folder = ROOT / "runs" / name
     rows = read(folder / "questions.jsonl")
@@ -102,7 +116,8 @@ def score(name):
         for how in HOW:
             setting = (model, {"plain": "as it is", "trained": "trained"}[kind], how)
             at_8[setting] = row(", ".join(setting), [new_order(r["found"], s, how) for r, s in zip(rows, given)])
-    if len(at_8) < 4 * len(SETTINGS["models"]):
+    wanted = {(m, kind) for m in SETTINGS["models"] for kind in ("as it is", "trained")} - LEFT_OUT
+    if not wanted <= {s[:2] for s in at_8}:
         print("\nNothing is chosen yet: some scores are missing.")
     else:
         report["chosen"] = setting = choose(at_8, before)
@@ -114,8 +129,18 @@ def score(name):
     print(f"{len(rows)} questions. Gate: {GATE:.0%}.")
 
 
+def fewer(name):
+    folder = ROOT / "runs" / name
+    rows, given = read(folder / "questions.jsonl"), np.load(folder / "scores-ettin-32m-trained.npz")["scores"]
+    records = [{"questions": [r["text"]], "clauses": r["needed"], "kind": "question", "n": n} for n, r in enumerate(rows)]
+    for n in (0, 10, 15, 20, 30, 40, 50):
+        order = [first_few(r["found"], s, n) if n else r["found"] for r, s in zip(rows, given, strict=True)]
+        by = shares(records, lambda r: order[r["n"]])[0]["all"]
+        print(f"{n:>2} rules read again   " + "  ".join(f"{k}: {by[k]:6.1%}" for k in (3, 5, 8)))
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    if len(sys.argv) < 2 or len(sys.argv) != {"make": 4, "score": 3}.get(sys.argv[1]):
+    if len(sys.argv) < 2 or len(sys.argv) != {"make": 4, "score": 3, "fewer": 3, "finish": 4}.get(sys.argv[1]):
         sys.exit(__doc__)
-    {"make": make, "score": score}[sys.argv[1]](*sys.argv[2:])
+    {"make": make, "score": score, "fewer": fewer, "finish": finish}[sys.argv[1]](*sys.argv[2:])

@@ -7,8 +7,8 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 7 (a re-ranker is being tried, `src/rerank.py`, paused by the owner before the larger model is trained: nothing chosen yet; then everyday phrasings; stage 8 only after both).** The trained search is in use:
-every needed rule in the first 5 for 80.6% and first 8 for 86.3% of 2,881 practice questions (untrained 69.3% and 76.2%; gate 95%). Stages 1 to 6 are done but for the phone trial and the untrained 2B with real search. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
+**Current stage: 7 (left: everyday phrasings stored with each rule; then stage 8).** The trained search and a small re-ranker, picked by the owner for the phone, are in use:
+every needed rule in the first 5 for 85.8% and first 8 for 90.0% of 2,881 practice questions (search alone 80.6% and 86.3%, untrained 69.3% and 76.2%; gate 95%). Stages 1 to 6 are done but for the phone trial and the untrained 2B with real search. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
 (`eval/test_lock.json`, `eval/test_lock_2.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
 confirmed as in force and permission is pending. Never use the two drafts as rules.
@@ -55,7 +55,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 .venv\Scripts\python.exe src\search.py "a question"                          # the rules the search finds
 .venv\Scripts\python.exe src\score_search.py                                 # how often the untrained search finds them
 .venv\Scripts\python.exe src\tune_search.py make|score|finish <run> ...      # training the search on Colab
-.venv\Scripts\python.exe src\rerank.py make|score ...                         # trial of a second step that re-orders the first 50
+.venv\Scripts\python.exe src\rerank.py make|score|fewer|finish ...            # the second step, which puts the first rules in a new order
 .venv\Scripts\python.exe src\more_clauses.py                                 # the other documents to clauses
 .venv\Scripts\python.exe src\scan_clauses.py                                 # the scanned ones, from the settled text
 .venv\Scripts\python.exe src\check_split.py policy-ai                        # sheet for an AI to check them against the page
@@ -79,7 +79,8 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 ## Search, manager and graph (the last two not written yet)
 
 - `src/search.py` (BM25 plus our trained bge-small, `models/atbu-search-1`, merged by rank, meaning counting three times). It was trained on the practice
-  questions, so never score it on them, nor run them through it to test the manager or Reader (use `first_found()` in `src/rerank.py`): its figure comes from `src/tune_search.py score search-2`. `src/score_search.py --save <label>` scores the untrained one. Every change gets a before and after
+  questions, so never score it on them, nor run them through it to test the manager or Reader (use `first_found()` in `src/rerank.py`): its figure comes from `src/tune_search.py score search-2`. The re-ranker (`models/atbu-rerank-1`, reads the first 15 rules, about 1 second) learned from them too: its figure comes from
+  `src/rerank.py fewer rerank-1`, and for trials on practice questions its fair scores are in `runs/rerank-1/scores-ettin-32m-trained.npz`, used with `first_few()`. `src/score_search.py --save <label>` scores the untrained one. Every change gets a before and after
   figure. Rule vectors are kept in `data/processed/vectors/`, named by a checksum of the model, its settings and the wording.
 - A clause of the six new documents is searched only if `checked_by_ai` is true; any change to it, titles included, cancels the check. Run `check_split.py <doc> --few`.
 - Only `clause` and `table` records are shown. `heading`, `front`, `sample`, `off_page` and `doubtful` never are.
@@ -110,7 +111,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - `run_on_colab.sh <notebook>` (from WSL) runs a notebook part by part on a free T4 and copies each save to `runs/`. Run it again to go on
   after an interruption. Notebooks write to `saved/` through `once()` and `pack()`, and train with `resume_from_checkpoint`.
 - `run_alone_on_colab.sh <notebook> <run>` does the same for a weak internet line: the notebook goes on when the line drops. Use it for `tune_search` and
-  `finish_search`. Three machines were taken back about 20 minutes after the last live connection closed, so the script keeps one open. `train.ipynb` has not been tried with it.
+  `finish_search`, `rerank` and `finish_rerank`. Three machines were taken back about 20 minutes after the last live connection closed, so the script keeps one open. `train.ipynb` has not been tried with it.
 - Real runs: `src/build_training.py` makes the sets, `src/prepare_run.py memory|reader 2B <seed>` fills `runs/<name>/`, then
   `run_on_colab.sh train <name>`. Runs are never overwritten. Free Colab gives one machine at a time.
 - The Colab access pass dies after an hour; `renew_colab_pass.py` renews it and can take back a machine the CLI has dropped. Do that before

@@ -9,9 +9,9 @@ every explanation. Three parts work together:
 
 Without internet, the phone app uses the search and the fine-tuned model alone.
 
-**Status (2026-12-29): search built and trained, not yet good enough.** For 86.3% of 2,881 practice questions that AI wrote from the eight documents, it finds every needed
-rule in its first 8 (80.6% in its first 5); before training it was 76.2%. The goal is 95%. Real questions may be harder. A second small model that re-orders the rules found
-brings it to 91.3% in a trial that is not finished; it is not in use yet.
+**Status (2026-12-29): search built and trained, not yet good enough.** For 90.0% of 2,881 practice questions that AI wrote from the eight documents, it finds every needed
+rule in its first 8 (85.8% in its first 5); untrained it was 76.2%. The goal is 95%. Real questions may be harder. Two small models do this: one finds the rules, the other
+puts the first 15 in a better order. Neither has been tried on a phone.
 Eight documents are in the search. The six added last give 768 clauses (rules, definitions and some examples), checked against their pages by AI, not by a person.
 Done: the two staff rules are split into 800 clauses, 150 test questions on them
 and 100 on the other documents are locked, and two first models are trained and kept private. The one that is handed the rule (Reader) did much better on practice questions
@@ -58,7 +58,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 .venv\Scripts\hf.exe download BAAI/bge-small-en-v1.5 onnx/model.onnx tokenizer.json --revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a --local-dir models/bge-small-en-v1.5    # for the search
 ```
 
-The search now uses a model trained on questions about ATBU's rules, which is kept private. Without it, set `MODEL = PLAIN_MODEL` and `WEIGHTS = (1, 1)` in `src/search.py`
+The search now uses two models trained on questions about ATBU's rules, which are kept private. Without them, set `MODEL = PLAIN_MODEL`, `WEIGHTS = (1, 1)` and `RERANKER = None` in `src/search.py`
 to use the public model downloaded above.
 
 The online version will need a DeepSeek key in the environment variable `DEEPSEEK_API_KEY`. DeepSeek charges by use. Never put the key in a file here.

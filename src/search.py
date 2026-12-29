@@ -5,7 +5,8 @@
 It searches all eight documents, or with --staff only the two staff rule books.
 
 Word search is BM25. Meaning search compares vectors from bge-small-en-v1.5, trained further on our practice questions (runs on the processor).
-The phone app must give the same rules, so keep every step here simple enough to copy. How well it does: src/tune_search.py score search-2.
+Then a small model reads the question together with each of the first 15 rules and helps to put them in order; that takes about a second.
+The phone app must give the same rules, so keep every step here simple enough to copy. How well it does: src/rerank.py fewer rerank-1.
 """
 import hashlib
 import json
@@ -24,6 +25,10 @@ PLAIN_MODEL = ROOT / "models" / "bge-small-en-v1.5"      # BAAI/bge-small-en-v1.
 # onnx/model.onnx is 133,824,117 bytes, sha256 dce4299e205bae479816160bb39b72f44393f2727b87c80f68962c3c37e16324. It learned from ATBU text, so it stays on this laptop.
 # The way back: MODEL = PLAIN_MODEL and WEIGHTS = (1, 1).
 MODEL, WEIGHTS = ROOT / "models" / "atbu-search-1", (1, 3)      # meaning search counts three times (docs/PLAN.md, 2026-12-29)
+# In use: a small re-ranker trained on our practice questions (runs/rerank-1-final; from cross-encoder/ettin-reranker-32m-v1, revision b33e5ceb5110773ea9cf5e00c9bedc83a8c2afdd,
+# Apache 2.0). It puts the first few rules found in a new order. onnx/model.onnx is 128,938,997 bytes, sha256 2b0cca1f9b416a8f4f2b46ad7cbe4e18d097fcf57fec9c70097b620cca27c0d6.
+# It learned from ATBU text too, so it stays on this laptop. The way back: RERANKER = None.
+RERANKER, READ_AGAIN = ROOT / "models" / "atbu-rerank-1", 15    # how many rules it reads (docs/PLAN.md, 2026-12-29)
 ASK = "Represent this sentence for searching relevant passages: "      # bge's own words before a question, never before a rule
 STOP = set("a an and are as at be by can do does for from get have how i if in is it many me much my of on or our the they to up we "
            "what when who will with you your".split())
@@ -135,13 +140,43 @@ def merge(*lists, weights=None, k=RRF):
     return sorted(scores, key=lambda i: -scores[i])
 
 
+def new_order(found, scores, how):
+    """found: rule ids as the search gave them. scores: the re-ranker's, in the same order. Equal scores keep the order of the search."""
+    read_again = [found[i] for i in np.argsort(-np.asarray(scores)[:len(found)], kind="stable")]
+    return read_again if how == "alone" else merge(found, read_again)
+
+
+def first_few(found, scores, n, how="with search"):
+    """Only the first n are read again; the rest stay where the search put them."""
+    return new_order(found[:n], scores[:n], how) + found[n:]
+
+
+class SecondReading:
+    """The re-ranker: reads the question together with one rule at a time and gives each a score. One at a time is the fastest way on this laptop."""
+
+    def __init__(self, folder, threads=2):
+        import onnxruntime
+        from tokenizers import Tokenizer
+        options = onnxruntime.SessionOptions()
+        options.intra_op_num_threads = threads
+        self.model = onnxruntime.InferenceSession(str(folder / "onnx" / "model.onnx"), options, providers=["CPUExecutionProvider"])
+        self.tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+        self.tokenizer.no_padding()
+        self.tokenizer.enable_truncation(MAX_TOKENS)
+
+    def __call__(self, question, texts):
+        coded = [self.tokenizer.encode(question, t) for t in texts]
+        return [float(self.model.run(None, {"input_ids": np.array([c.ids], dtype=np.int64), "attention_mask": np.array([c.attention_mask], dtype=np.int64)})[0][0]) for c in coded]
+
+
 class Search:
     """words, meaning or both. Give an embedder only when meaning is wanted."""
 
-    def __init__(self, clauses, embed=None, vectors=None, weights=(1, 1)):
+    def __init__(self, clauses, embed=None, vectors=None, weights=(1, 1), second=None):
+        self.second = second        # the second reading, used when both searches are
         self.weights = weights      # of word search and meaning search, when both are used
         self.clauses = [c for c in clauses if can_be_shown(c)]
-        texts = [searched_text(c) for c in self.clauses]
+        self.texts = texts = [searched_text(c) for c in self.clauses]
         self.words, self.embed = WordSearch(texts), embed
         self.vectors = None if embed is None else embed(texts) if vectors is None else vectors(texts, embed)
 
@@ -153,7 +188,10 @@ class Search:
         if how == "words":
             return self.words.ranked(question)
         near = self.by_meaning(question, asked=asked)
-        return near if how == "meaning" else merge(self.words.ranked(question), near, weights=self.weights)
+        if how == "meaning":
+            return near
+        found = merge(self.words.ranked(question), near, weights=self.weights)
+        return first_few(found, self.second(question, [self.texts[i] for i in found[:READ_AGAIN]]), READ_AGAIN) if self.second else found
 
     def find(self, user_turns, n=5, how=None):
         how = how or ("both" if self.embed else "words")
@@ -175,7 +213,8 @@ def read_clauses(files):
 
 
 def open_search(staff_only=False):
-    return Search(read_clauses(documents(staff_only)), Embedder(), lambda texts, embed: cached_vectors(texts, embed, PROCESSED / "vectors"), WEIGHTS)
+    return Search(read_clauses(documents(staff_only)), Embedder(), lambda texts, embed: cached_vectors(texts, embed, PROCESSED / "vectors"), WEIGHTS,
+                  SecondReading(RERANKER) if RERANKER else None)
 
 
 if __name__ == "__main__":
