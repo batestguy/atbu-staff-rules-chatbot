@@ -68,6 +68,7 @@ Limits on the manager, enforced by code and not by asking it nicely:
 | Material | Allowed? |
 |---|---|
 | ATBU rule text and practice questions, to build and test the manager | Yes (owner, 2026-12-27) |
+| ATBU rule text, for DeepSeek to write the everyday phrasings | Yes (owner, 2026-12-30) |
 | Questions, chats and the rules found, when staff use the finished product | Part of the approved design. The app must say so before the first question, and ask people not to type names or private details |
 | The locked test questions | **Not asked yet.** The final test of the online version needs it. Ask the owner first |
 | Anything else: marks, reviews, personal details, the draft policies | No |
@@ -249,3 +250,22 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
   To be read with it: the rule did not say whether the 2 seconds meant the typical or the slowest question; it was read as the typical one, and with 15 rules the slowest go a little over. When the rule was written, the
   share with 50 rules (91.3%) and a first, slower timing of 50 and 20 rules were known; the shares with fewer than 50 were not. 15 passes the 1 point by less than one question, so it is not
   really different from 20. It is the third choice made on the same questions, and each flatters the figure a little.
+- 2026-12-30: **Everyday phrasings: how they are made and judged, fixed before any was written.** Why they may help: of the 287 practice questions still missed at 8 rules, 213 have a needed rule that the
+  search does not put among the 15 the re-ranker reads (132 have them all by place 50, 81 do not). Reaching 95% would mean mending 143 of the 287, so it is not expected from this alone.
+  - **Making them.** Five for each of the 1,533 rules shown, each a question a member of staff might type who has never seen the rule book: plain words, not the rule's own terms where an everyday word exists. The writer sees
+    one rule at a time with its titles and introducing words, and nothing else: no practice question, no test question, no example taken from either. Rules kept out for the locked tests get them in the same way, because
+    phrasings are only searched and nothing is trained on them. Code throws out a phrasing with a number that is not in its rule, an empty one, and a repeat within the rule. The assistant reads 50 drawn at random: if more than 5 are not
+    answered by their rule, the instructions are corrected once and all are written again.
+  - **Who writes them: DeepSeek.** The owner allowed the text of all 1,533 rules to be sent for this on 2026-12-30. The reason: Claude wrote the practice questions, and phrasings by the same writer would flatter the figure. The
+    permission of 2026-12-27 covered the manager only.
+  - **Three settings,** simplest first: joined to the rule's text for word search only; each with its own vector in meaning search, a rule counting by the best of its own text and its phrasings (the model reads a phrasing as a question, with bge's words before it); both. The merge (1 to 3), the 15 rules
+    and the re-ranker stay as they are. The re-ranker, Reader and the source cards never see a phrasing.
+  - **First look, on the laptop.** Every needed rule in the first 15 of the search alone: word search only with the vectors of `runs/search-2`; the other two with the untrained model, against the untrained model without phrasings. If no
+    setting adds 1 point, the idea is dropped there and the full run is not made.
+  - **Full run, on Colab.** The models of the 5 parts were not kept, so they are trained again with the same settings and seed, search and re-ranker both. Search with and without phrasings is scored in that same run, on the same
+    2,881 questions, after the re-ranker.
+  - **Kept only if** a setting adds at least 1 point at 8 rules to the figure without phrasings from that run, and the 95% interval of the gain (questions resampled by rule) stays above zero. The bar is lower than the re-ranker's 3 points
+    because no second model has to be carried. Of the settings within half a point of the best, the simplest is taken.
+  - **Reported beside it, not used to choose:** the figure at 5; each document; the gain without the practice questions that share at least 80% of their words with a phrasing of a needed rule; the eight everyday questions before
+    and after; the added size and time.
+  - The gate stays 95%. After this stage 7 is finished either way: go on to stage 8 and report the ceiling. It is the fourth choice made on the same questions.

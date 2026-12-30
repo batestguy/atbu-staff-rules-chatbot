@@ -18,7 +18,8 @@ confirmed as in force and permission is pending. Never use the two drafts as rul
 1. **Nothing from ATBU goes public without written permission.** No commit, push, upload, Space or
    Hub model containing ATBU text, or a model trained on it, until permission is recorded in
    `data/manifest.csv` and `docs/permission/`. Public vs downloadable model are separate permissions.
-   One exception (owner, 2026-12-27): rule text and practice questions may go to the DeepSeek API, to build and test the manager.
+   One exception (owner, 2026-12-27): rule text and practice questions may go to the DeepSeek API, to build and test the manager;
+   and rule text, to write the everyday phrasings (owner, 2026-12-30).
    **Not the locked test** (ask the owner before the final run), not marks, not the draft policies.
 2. **Never train on this laptop.** Training runs on Google Colab only. Running a finished compact
    model here for checks is fine.

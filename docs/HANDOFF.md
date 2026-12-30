@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-29. Read this first, then `CLAUDE.md` (rules) and `docs/PLAN.md` (design, gates and release bar).
+Last updated 2026-12-30. Read this first, then `CLAUDE.md` (rules) and `docs/PLAN.md` (design, gates and release bar).
 This file is public: no ATBU text, no personal details.
 
 ## The design in four lines
@@ -34,7 +34,9 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-Nothing at the moment. On 2026-12-29 the owner picked the smaller re-ranker, because the phone app is the final product, and left the larger one out. The plan allows going on to
+Nothing at the moment. On 2026-12-30 the owner allowed the rule text to go to DeepSeek so that it writes the everyday phrasings.
+
+On 2026-12-29 the owner picked the smaller re-ranker, because the phone app is the final product, and left the larger one out. The plan allows going on to
 stage 8 under 95% once the everyday phrasings have been tried too, or if the owner decides to skip them.
 
 Later:
@@ -49,12 +51,12 @@ Later:
 
 ## Start here next time
 
-State at the end of 2026-12-29: no Colab machine is running, nothing is half done, and all work is on the branch `rag-langgraph`. First thing to do: point 1.1, the everyday phrasings, unless the owner skips them.
+State on 2026-12-30: the everyday phrasings are written, they passed the first look, and the full run `phrasings-1` was started on Colab (session `atbu-phrasings-1`). The new files are on the laptop only, not committed. First thing to do: point 1.1.
 
 1. **The next phase: finish stage 7, then stage 8.** In this order:
-   1. **Everyday phrasings stored with each rule**, the last idea of stage 7. Fix how it is judged in `docs/PLAN.md` before running it. Not designed yet. To settle first: who writes them (AI, from the rule alone), how many for each rule, whether they are joined to the rule's text or searched beside it, and how much they must add to be kept.
-      The re-ranker's part changes with them, so score both steps together. Phrasings written from the rules must not come from,
-      or be checked against, the practice questions, or the figure means nothing.
+   1. **Everyday phrasings stored with each rule**, the last idea of stage 7. How they are made and judged is fixed in `docs/PLAN.md` (Changes, 2026-12-30). Made with `src/phrasings.py` (`make`, `check`, `look`);
+      kept in `data/processed/phrasings/`. If the full run was cut off, run `run_alone_on_colab.sh phrasings phrasings-1` again; then `src/phrasings_full.py score phrasings-1`, and release the machine. If a setting is kept, `src/search.py` still
+      has to learn to use it. The writer must never see a practice or test question.
    2. **Stage 8, the manager:** `src/manager.py` (DeepSeek) and `src/graph.py` (LangGraph), on the practice questions, against the fixed steps. Neither is started. If the search is still under 95%:
       go on and report the ceiling, as the plan says. Take the rules for its trials as described in point 5 below.
    3. **The phone trial** also has to time the re-ranker: 15 readings a question, typically about 1 second on the laptop, 2.2 at the slowest seen (over the limit of 2), unknown on a phone. The number (`READ_AGAIN` in `src/search.py`) can change, with a new score from
@@ -116,6 +118,8 @@ has been run again. `src/more_clauses.py` and `src/scan_clauses.py` can be rerun
 | **Fewer rules for the re-ranker, 2026-12-29** (`src/rerank.py fewer rerank-1`; small trained model, merged; rule fixed beforehand) | At 5 / 8: none 80.6% / 86.3%; 10 rules 85.0% / 88.3%; **15 rules 85.8% / 90.0% (in use)**; 20 86.5% / 90.6%; 30 86.8% / 91.0%; 50 87.2% / 91.3%. Typical time on the laptop with 2 threads, one rule at a time: 15 rules 0.9 s (16 questions), 20 1.1 s, 30 1.4 s, 40 2.2 s, 50 2.75 s (`.tmp/speed3.py`, `.tmp/speed2.py`, not kept in git; timed with the untrained file, the same size). The number was chosen on the same questions, which flatters it a little. A `reviewer` agent recomputed all the shares and found the live search gives the same order as the scored one on 12 questions |
 | The re-ranker in use, 2026-12-29 (`runs/rerank-1-final`) | Trained on all 2,862 questions allowed in training. The exported file agrees with the model on 40 questions of 15 rules (largest gap in a score 0.00001), and the laptop with Colab on the same 40: same order in all. There, typical 1.07 s, slowest 2.17 s. 129 MB. No honest score of its own: it has seen the practice questions |
 | The eight everyday questions again, with the re-ranker, 2026-12-29 | Judged by the assistant only: for being watched on the campus network a monitoring rule is now 5th (10th without the re-ranker); the five that worked still do; still nothing for paternity leave or changing a supervisor. 0.4 to 1.1 s each |
+| **Everyday phrasings, first look, 2026-12-30** (`src/phrasings.py look`; search alone, no re-ranker; the bar was 1 point more among the first 15) | DeepSeek (`deepseek-flash`) wrote 7,665 for 1,533 rules, 7,589 kept (76 had a number that is not in the rule), about $0.30. The assistant read 50 at random: none clearly not answered by its rule, 3 or 4 loose; no second reader. Every needed rule in the first 8 / 15: trained search 86.3% / 92.6%, with phrasings in the word search 89.8% / 94.6%. Untrained 77.3% / 84.7%; words 81.7% / 88.0%, meaning 82.6% / 90.2%, both 84.1% / 90.8%. So all three settings go on to the full run |
+| Where the questions still missed fail, 2026-12-30 (counted from `runs/rerank-1`, the search in use, 15 rules read again; a one-off count, not kept as a script) | 287 of 2,881 missed at 8. All needed rules among the 15 the re-ranker reads: 74. All by place 50 but not by 15: 132. Not all by 50: 81. Questions needing one rule 93.1% right at 8, two or more 73.1% |
 | What is still missed, search without the re-ranker | All needed rules in the first 20 for 94.3%, 50 for 97.2%, 100 for 98.4%. At 8: questions needing one rule 89.8% (2,435), two rules 69.8% (414), three or more 34.4% (32) |
 | The model in use, 2026-12-29 (`runs/search-2-final`) | Trained on all 2,862 questions allowed in training. The exported file agrees with the model on 4,414 texts (least agreement 0.9999998); the laptop agrees with Colab on all 442 sample texts (least agreement 0.9999999, checked by the reviewer). 134 MB. No honest score of its own: it has seen the practice questions |
 | Eight everyday questions typed into the new search, 2026-12-29 | Judged by the assistant only: a right rule among the first 4 for casual leave, who owns an app, ChatGPT, the Vice-Chancellor and research on patients; not for paternity leave (no rule found with that word), changing a supervisor, or being watched on the campus network. 20 to 150 ms each on the laptop |
