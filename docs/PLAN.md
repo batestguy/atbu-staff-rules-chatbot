@@ -269,3 +269,23 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
   - **Reported beside it, not used to choose:** the figure at 5; each document; the gain without the practice questions that share at least 80% of their words with a phrasing of a needed rule; the eight everyday questions before
     and after; the added size and time.
   - The gate stays 95%. After this stage 7 is finished either way: go on to stage 8 and report the ceiling. It is the fourth choice made on the same questions.
+- 2026-12-30: **Stage 8 begins while the full run for the phrasings is still going, at the owner's order.** Nothing in it depends on how that run ends: the manager works on whatever the search returns.
+- 2026-12-30: **How the manager works and is judged, fixed before it was run on any practice question.**
+  - **The steps.** The user's own words are searched first, as in the fixed steps, so their result is always in hand if DeepSeek fails. DeepSeek is shown the first 20 rules, numbered, and answers with numbers only: the rules it picks, or up to two
+    new searches, after which it must pick. The new searches skip the re-ranker, since DeepSeek itself reads what they find. That makes at most 3 searches and 2 calls. Numbers it was not shown are thrown away. Rules are shown in its order, topped up to 8 from the
+    fixed steps' own order.
+  - **Asking "senior or junior?"** The words of that question are ours, not DeepSeek's. The cards are shown with it, so nobody is left with nothing.
+  - **The set.** Practice questions only, drawn with a fixed seed and kept apart by the rules they rest on: 200 to work on the instructions, and 1,000 others for the gate, run once with the instructions frozen. If the gate is failed, the instructions may be
+    changed once more on the 200 and judged on 1,000 not used before; no third time.
+  - **The first search** comes from the models that left out each question's part. The parts' models are not kept, so the manager's own searches use word search and the **untrained** meaning search in the trial. That holds the manager back a
+    little and never flatters it.
+  - **The gate** stays as fixed on 2026-12-27: every needed rule among the 8 for no fewer questions than the fixed steps, and the cards within 8 seconds for at least 90%, timed on this laptop with its internet line. Reported beside it: how often it searched
+    again, asked back or fell back to the fixed steps; questions won and lost; the cost; the model's name and version.
+- 2026-12-30: **The everyday phrasings are kept, for word search only, by the rule fixed that morning.** Every needed rule in the first 8, after the re-ranker, in one run (`src/phrasings_full.py score phrasings-1`): 90.04% without, 92.43% with them in word
+  search (+2.40 points, 95% interval 1.67 to 3.16), 91.39% in meaning search (+1.35, 0.35 to 2.33), 92.19% in both (+2.15, 1.03 to 3.30). All three pass; word search only is the best at 8 and the simplest. At 5 rules both together do a little better (89.2% against 88.5%).
+  Without the 43 questions that are nearly a phrasing the gain is 2.36. Stage 7 is finished: every idea in it has been tried. **The gate of 95% is not met and is not changed; the ceiling reported is 92.4%.** One seed, AI-written questions, and the fourth
+  choice made on them.
+- 2026-12-30: **The manager's instructions are frozen before the gate** (stamp `13f7ea9d0eef221d` in `src/score_manager.py`). On the 200 questions for working on them, two versions were tried; both show every needed rule for 192, the fixed steps for 185. The second was
+  taken because its own picks hold every needed rule for 192 against 190. It searches again for 2 of the 200 only; that was left so, because more searching would slow every answer to mend a few.
+- 2026-12-30: **The manager passes its gate.** On the 1,000 practice questions kept for it, run once: every needed rule among the 8 shown for 961, the fixed steps 932 (29 won, none lost; +2.9 points, 95% interval 1.9 to 4.1). Cards within 8 seconds for 50 of 50 questions asked one
+  at a time with the real search (typical 3.1 s, slowest 7.2 s). The 95% of the search gate was fixed for the search itself, so it is still reported as not met by the fixed steps, which are what the phone uses offline.

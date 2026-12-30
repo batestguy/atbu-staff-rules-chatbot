@@ -161,3 +161,13 @@ def test_vectors_are_kept_in_parts_so_one_change_does_not_redo_them_all(tmp_path
 
 def test_a_new_rule_that_was_not_compared_with_its_page_is_left_out():
     assert ready({"checked_by_ai": True}) and ready({"id": "a staff rule"}) and not ready({"checked_by_ai": False})
+
+
+def test_phrasings_are_for_word_search_only():
+    seen, given = [], {"s:1": ["May the crew bring novels?"], "s:2": [], "s:3": ["When is the parasol lunch?"]}
+    second = lambda question, texts: seen.extend(texts) or [0.0] * len(texts)
+    plain, more = Search(RULES, embed), Search(RULES, embed, second=second, phrasings=lambda rules: [given[r["id"]] for r in rules])
+    assert ids(Search(RULES).find(["novels"])) == [] and ids(more.find(["novels"], how="words")) == ["s:1"]
+    assert np.array_equal(plain.vectors, more.vectors)
+    more.find(["novels"])
+    assert seen and not any("novels" in t for t in seen)

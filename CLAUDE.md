@@ -7,8 +7,8 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 7 (left: everyday phrasings stored with each rule; then stage 8).** The trained search and a small re-ranker, picked by the owner for the phone, are in use:
-every needed rule in the first 5 for 85.8% and first 8 for 90.0% of 2,881 practice questions (search alone 80.6% and 86.3%, untrained 69.3% and 76.2%; gate 95%). Stages 1 to 6 are done but for the phone trial and the untrained 2B with real search. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
+**Current stage: 9 (retraining Reader; not started). Stage 8 passed its gate: DeepSeek as manager shows every needed rule for 961 of 1,000 practice questions, the fixed steps for 932.** The trained search, a small re-ranker picked by the owner for the phone, and everyday phrasings (word search only) are in use:
+every needed rule in the first 5 for 88.5% and first 8 for 92.4% of 2,881 practice questions (untrained 69.3% and 76.2%; gate 95%, not met). Stages 1 to 6 are done but for the phone trial and the untrained 2B with real search. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
 (`eval/test_lock.json`, `eval/test_lock_2.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
 confirmed as in force and permission is pending. Never use the two drafts as rules.
@@ -77,17 +77,18 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
   the clauses; the file is never in git. Rerunning `src/clauses.py` clears the checks.
 - Tests use invented rules. Never paste ATBU text into code, tests or commit messages: the repo is public.
 
-## Search, manager and graph (the last two not written yet)
+## Search, manager and graph
 
 - `src/search.py` (BM25 plus our trained bge-small, `models/atbu-search-1`, merged by rank, meaning counting three times). It was trained on the practice
   questions, so never score it on them, nor run them through it to test the manager or Reader (use `first_found()` in `src/rerank.py`): its figure comes from `src/tune_search.py score search-2`. The re-ranker (`models/atbu-rerank-1`, reads the first 15 rules, about 1 second) learned from them too: its figure comes from
   `src/rerank.py fewer rerank-1`, and for trials on practice questions its fair scores are in `runs/rerank-1/scores-ettin-32m-trained.npz`, used with `first_few()`. `src/score_search.py --save <label>` scores the untrained one. Every change gets a before and after
   figure. Rule vectors are kept in `data/processed/vectors/`, named by a checksum of the model, its settings and the wording.
 - A clause of the six new documents is searched only if `checked_by_ai` is true; any change to it, titles included, cancels the check. Run `check_split.py <doc> --few`.
+- Everyday phrasings (`src/phrasings.py`, written by DeepSeek from the rule alone) are searched, never shown, never trained on. The figure of the whole search comes from `src/phrasings_full.py score phrasings-1`.
 - Only `clause` and `table` records are shown. `heading`, `front`, `sample`, `off_page` and `doubtful` never are.
 - For another embedding model, give `Embedder` its folder; check how that model pools and what it wants before a question.
 - The laptop has 4 cores. Keep heavy work to 4 threads in all; more makes everything slower.
-- `src/manager.py` calls DeepSeek; `src/graph.py` holds the LangGraph steps. The fixed steps (search, cards, Reader, code check) must work
+- `src/manager.py` calls DeepSeek; `src/graph.py` holds the LangGraph steps; `src/score_manager.py` judges them. The fixed steps (`src/steps.py`: search, cards, Reader, code check) must work
   alone: they are the offline phone app, and what the web uses when DeepSeek fails.
 - The limits are in code, not in the prompt: at most 3 searches, 8 seconds, rule ids only, unknown ids thrown away, 3 to 8 rules to Reader.
 - Reader gets the user's own words. The manager's rewording is for searching only.

@@ -6,7 +6,7 @@ It searches all eight documents, or with --staff only the two staff rule books.
 
 Word search is BM25. Meaning search compares vectors from bge-small-en-v1.5, trained further on our practice questions (runs on the processor).
 Then a small model reads the question together with each of the first 15 rules and helps to put them in order; that takes about a second.
-The phone app must give the same rules, so keep every step here simple enough to copy. How well it does: src/rerank.py fewer rerank-1.
+The phone app must give the same rules, so keep every step here simple enough to copy. How well it does: src/phrasings_full.py score phrasings-1.
 """
 import hashlib
 import json
@@ -29,6 +29,7 @@ MODEL, WEIGHTS = ROOT / "models" / "atbu-search-1", (1, 3)      # meaning search
 # Apache 2.0). It puts the first few rules found in a new order. onnx/model.onnx is 128,938,997 bytes, sha256 2b0cca1f9b416a8f4f2b46ad7cbe4e18d097fcf57fec9c70097b620cca27c0d6.
 # It learned from ATBU text too, so it stays on this laptop. The way back: RERANKER = None.
 RERANKER, READ_AGAIN = ROOT / "models" / "atbu-rerank-1", 15    # how many rules it reads (docs/PLAN.md, 2026-12-29)
+PHRASINGS = True    # word search also looks in the everyday phrasings of each rule (src/phrasings.py; docs/PLAN.md, 2026-12-30). The way back: False
 ASK = "Represent this sentence for searching relevant passages: "      # bge's own words before a question, never before a rule
 STOP = set("a an and are as at be by can do does for from get have how i if in is it many me much my of on or our the they to up we "
            "what when who will with you your".split())
@@ -172,26 +173,28 @@ class SecondReading:
 class Search:
     """words, meaning or both. Give an embedder only when meaning is wanted."""
 
-    def __init__(self, clauses, embed=None, vectors=None, weights=(1, 1), second=None):
+    def __init__(self, clauses, embed=None, vectors=None, weights=(1, 1), second=None, phrasings=None):
         self.second = second        # the second reading, used when both searches are
         self.weights = weights      # of word search and meaning search, when both are used
         self.clauses = [c for c in clauses if can_be_shown(c)]
         self.texts = texts = [searched_text(c) for c in self.clauses]
-        self.words, self.embed = WordSearch(texts), embed
+        more = phrasings(self.clauses) if phrasings else [()] * len(texts)      # for word search only: meaning search and the second reading see the rule itself
+        self.words, self.embed = WordSearch([" ".join([t, *some]) for t, some in zip(texts, more, strict=True)]), embed
         self.vectors = None if embed is None else embed(texts) if vectors is None else vectors(texts, embed)
 
     def by_meaning(self, question, depth=DEPTH, asked=None):
         asked = self.embed([ASK + question])[0] if asked is None else asked
         return np.argsort(-(self.vectors @ asked), kind="stable")[:depth].tolist()
 
-    def ranked(self, question, how="both", asked=None):
+    def ranked(self, question, how="both", asked=None, second=True):
+        """second=False leaves out the second reading, for the manager's own searches: it reads the rules itself."""
         if how == "words":
             return self.words.ranked(question)
         near = self.by_meaning(question, asked=asked)
         if how == "meaning":
             return near
         found = merge(self.words.ranked(question), near, weights=self.weights)
-        return first_few(found, self.second(question, [self.texts[i] for i in found[:READ_AGAIN]]), READ_AGAIN) if self.second else found
+        return first_few(found, self.second(question, [self.texts[i] for i in found[:READ_AGAIN]]), READ_AGAIN) if self.second and second else found
 
     def find(self, user_turns, n=5, how=None):
         how = how or ("both" if self.embed else "words")
@@ -213,8 +216,9 @@ def read_clauses(files):
 
 
 def open_search(staff_only=False):
+    from phrasings import read_phrasings        # here, because it uses this file
     return Search(read_clauses(documents(staff_only)), Embedder(), lambda texts, embed: cached_vectors(texts, embed, PROCESSED / "vectors"), WEIGHTS,
-                  SecondReading(RERANKER) if RERANKER else None)
+                  SecondReading(RERANKER) if RERANKER else None, read_phrasings if PHRASINGS else None)
 
 
 if __name__ == "__main__":
