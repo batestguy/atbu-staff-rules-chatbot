@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-30. Read this first, then `CLAUDE.md` (rules) and `docs/PLAN.md` (design, gates and release bar).
+Last updated 2026-12-31. Read this first, then `CLAUDE.md` (rules) and `docs/PLAN.md` (design, gates and release bar).
 This file is public: no ATBU text, no personal details.
 
 ## The design in four lines
@@ -23,9 +23,10 @@ Approved by the owner on 2026-12-27. Picture: `docs/architecture.html`.
 | 6. Second locked test | **Locked on 2026-12-27** (`eval/test_lock_2.json`): 100 questions on the six new documents, 98 rules used, 50 rules kept out of training. Two AI judges passed every question; no person has checked it. Nobody opens it again until the final run |
 | 7. New examples and search tuning | **Done on 2026-12-30.** In use on the laptop: the trained search, the small re-ranker (`models/atbu-search-1`, `models/atbu-rerank-1`) and the everyday phrasings, in word search only. All 1,344 examples for the six new documents are judged by two AI judges: 3,032 of 3,196 examples are in use. |
 | 8. DeepSeek manager and LangGraph | **Written and judged on 2026-12-30; it passes its gate** (961 of 1,000 against 932 for the fixed steps; 3.1 s typical): `src/steps.py` (fixed steps, cards, code check), `src/manager.py` (DeepSeek), `src/graph.py` (LangGraph), `src/score_manager.py` (the gate). Reader is not connected: without it the graph shows the cards alone |
-| 9 to 12. Retrain Reader, final test, web and phone, release | Not started |
+| 9. Retrain Reader | **Sets ready, first run started on 2026-12-31** (`runs/reader9-2B-3407`). `src/reader_sets.py` builds the sets from what the search returns; DeepSeek threw out 383 of 954 declines that the rules shown answer at least in part. 3,186 examples for training, 245 for practice, 1 in 6 a decline. A second reading of 60 passes (0 clear, 2 arguable, limit 5) |
+| 10 to 12. Final test, web and phone, release | Not started |
 
-On GitHub: the work since the combined design is on the branch `rag-langgraph`, last pushed on 2026-12-30 at the owner's order and not merged
+On GitHub: the work since the combined design is on the branch `rag-langgraph`, last pushed on 2026-12-31 at the owner's order and not merged
 into `main`. Every commit was checked first for ATBU text, test questions and keys: only document titles were found. Pushing needs the
 owner's order each time.
 
@@ -34,7 +35,7 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-Nothing at the moment. On 2026-12-30 the owner allowed the rule text to go to DeepSeek so that it writes the everyday phrasings.
+Nothing at the moment. On 2026-12-31 the owner allowed DeepSeek to check the roughly 950 declines among Reader's examples, with the rules shown beside them.
 
 On 2026-12-29 the owner picked the smaller re-ranker, because the phone app is the final product, and left the larger one out. The plan allows going on to
 stage 8 under 95% once the everyday phrasings have been tried too, or if the owner decides to skip them.
@@ -51,12 +52,12 @@ Later:
 
 ## Start here next time
 
-State on 2026-12-30: stages 7 and 8 are finished, except that Reader is not connected to the graph. No Colab machine is running. The files of stage 8 and the change that puts the phrasings in use are on the laptop only, not committed. First thing to do: point 1.2, stage 9.
+State on 2026-12-31: stages 7 and 8 are finished and pushed, except that Reader is not connected to the graph. Reader's first stage 9 run was started on Colab (session `atbu-reader9-2b-3407`): see whether `runs/reader9-2B-3407/` holds `adapter.tar` and `practice_answers.json`, and that `colab sessions` is empty afterwards. First thing to do: point 1.2.
 
 1. **The next phase: stage 9, retraining Reader.**
    1. **Stage 7 is finished.** The phrasings are in `data/processed/phrasings/` and used by word search (`PHRASINGS` in `src/search.py`; False turns them off). If a rule or the writer's instructions change, the search stops and says so: run
       `src/phrasings.py make` and `check` again.
-   2. **Stage 9, Reader on what the search really returns** (`docs/PLAN.md`, Stages, 9). Not started. Read points 5 and 6 and the known faults below first. Rules for its training sets come from `final_orders()` in `src/phrasings_full.py` (run `phrasings-1`, setting `words`),
+   2. **Stage 9, Reader on what the search really returns** (`docs/PLAN.md`, Changes, 2026-12-30). The declines are filtered and read. The run (2 passes, 2 examples at a time, up to 3,072 tokens: 10 longer examples left out) goes on with `run_alone_on_colab.sh train reader9-2B-3407`; it saves `untrained_answers.json` before training. Next: compare the untrained and the trained answers. The untrained model writes no "Source:" line, so `src/score_practice.py` cannot mark it as it is. Read points 5 and 6 and the known faults below first. Rules for its training sets come from `final_orders()` in `src/phrasings_full.py` (run `phrasings-1`, setting `words`),
       never from the live search, which has seen the questions. The manager's own choices for 1,000 questions are in `runs/manager/`. Do not run `src/score_manager.py gate` again: it was run once. `second` was not needed.
    3. **The phone trial** also has to time the re-ranker: 15 readings a question, typically about 1 second on the laptop, 2.2 at the slowest seen (over the limit of 2), unknown on a phone. The number (`READ_AGAIN` in `src/search.py`) can change, with a new score from
       `src/rerank.py fewer rerank-1`. The makers' compact version (32 MB) was no faster here and changed the order (least agreement 0.84 on 5 questions), so it is not used; other compact versions were not tried.
@@ -111,7 +112,7 @@ has been run again. `src/more_clauses.py` and `src/scan_clauses.py` can be rerun
 | Check | Result |
 |---|---|
 | DeepSeek connection, 2026-12-27 (list of models only; no ATBU text sent) | Key accepted; a deliberately wrong key refused. Model behind `deepseek-flash`: DeepSeek-V4.1-Flash-1214 |
-| `pytest`, 2026-12-30 | 172 passed, all in one run in the usual order. `tests/test_lock.py` fails if it runs after `tests/test_training.py` in the same command: `src/sample_page.py` changes a list that `src/question_page.py` shares. An old fault, not fixed |
+| `pytest`, 2026-12-31 | 180 passed, all in one run in the usual order. `tests/test_lock.py` fails if it runs after `tests/test_training.py` in the same command: `src/sample_page.py` changes a list that `src/question_page.py` shares. An old fault, not fixed |
 | **Search trained on our questions, 2026-12-29** (`src/tune_search.py score search-2`; 2,881 questions, 1,533 rules, 5 parts) | Every needed rule in the first 5 / first 8: untrained 69.3% / 76.2%, **chosen setting 80.6% / 86.3%** (one wrong rule beside each right one, 3 passes, meaning counting three times). At 8 by document: staff rules 89.1%, postgraduate 87.6%, ICT 85.0%, ethics 82.4%, Act 81.8%, AI 80.6%, intellectual property 73.8%. Untrained larger models at best 83.1% (Qwen3-Embedding-0.6B). Chosen from 12 settings by a rule fixed beforehand, on the same questions, which flatters it a little. About 1 of the 10 points at 8 comes from the new merge alone (untrained with it: 77.3%). Gain at 8: 10.1 points, 95% interval 8.6 to 11.6 (questions resampled by rule; `.tmp/noise.py`, not kept in git). One seed; AI wrote the questions from the rules and AI judges checked them. Close relatives of a question's rules were kept out of the training that scored it (`relatives()`); within one batch a near copy can still act as a wrong example |
 | **Re-ranker trial, 2026-12-29** (`src/rerank.py score rerank-1`; same 2,881 questions and 5 parts, first 50 rules put in a new order) | Every needed rule in the first 5 / first 8, against 80.6% / 86.3% for the search alone. New order alone, then merged with the search's: small as it is 79.5% / 83.7%, 83.3% / 88.2%; **small trained by us 86.2% / 90.0%, 87.2% / 91.3%**; larger as it is 85.8% / 89.4%, 85.6% / 90.7%; larger trained: not run, left out by the owner. At 8 by document for the best so far: staff rules 93.4%, postgraduate 93.0%, Act 88.8%, ICT 88.2%, AI 88.0%, ethics 85.5%, intellectual property 81.9%. No order can pass 97.2%. One seed; same questions and cautions as above. A `reviewer` agent recomputed the four untrained rows and the search alone, and found no training list with a rule, or a close relative of one, from the part it was scored on; the trained rows came later and were only counted a second way by the assistant. It advised a review by another model family before publishing the code; that has not been done |
 | **Fewer rules for the re-ranker, 2026-12-29** (`src/rerank.py fewer rerank-1`; small trained model, merged; rule fixed beforehand) | At 5 / 8: none 80.6% / 86.3%; 10 rules 85.0% / 88.3%; **15 rules 85.8% / 90.0% (in use)**; 20 86.5% / 90.6%; 30 86.8% / 91.0%; 50 87.2% / 91.3%. Typical time on the laptop with 2 threads, one rule at a time: 15 rules 0.9 s (16 questions), 20 1.1 s, 30 1.4 s, 40 2.2 s, 50 2.75 s (`.tmp/speed3.py`, `.tmp/speed2.py`, not kept in git; timed with the untrained file, the same size). The number was chosen on the same questions, which flatters it a little. A `reviewer` agent recomputed all the shares and found the live search gives the same order as the scored one on 12 questions |

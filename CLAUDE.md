@@ -7,7 +7,7 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 9 (retraining Reader; not started). Stage 8 passed its gate: DeepSeek as manager shows every needed rule for 961 of 1,000 practice questions, the fixed steps for 932.** The trained search, a small re-ranker picked by the owner for the phone, and everyday phrasings (word search only) are in use:
+**Current stage: 9 (retraining Reader; sets ready, first run `reader9-2B-3407` started 2026-12-31). Stage 8 passed its gate: DeepSeek as manager shows every needed rule for 961 of 1,000 practice questions, the fixed steps for 932.** The trained search, a small re-ranker picked by the owner for the phone, and everyday phrasings (word search only) are in use:
 every needed rule in the first 5 for 88.5% and first 8 for 92.4% of 2,881 practice questions (untrained 69.3% and 76.2%; gate 95%, not met). Stages 1 to 6 are done but for the phone trial and the untrained 2B with real search. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
 (`eval/test_lock.json`, `eval/test_lock_2.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
@@ -19,7 +19,7 @@ confirmed as in force and permission is pending. Never use the two drafts as rul
    Hub model containing ATBU text, or a model trained on it, until permission is recorded in
    `data/manifest.csv` and `docs/permission/`. Public vs downloadable model are separate permissions.
    One exception (owner, 2026-12-27): rule text and practice questions may go to the DeepSeek API, to build and test the manager;
-   and rule text, to write the everyday phrasings (owner, 2026-12-30).
+   and rule text, to write the everyday phrasings (owner, 2026-12-30); and the declines among Reader's examples with the rules shown, to check them (owner, 2026-12-31).
    **Not the locked test** (ask the owner before the final run), not marks, not the draft policies.
 2. **Never train on this laptop.** Training runs on Google Colab only. Running a finished compact
    model here for checks is fine.
@@ -118,6 +118,8 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
   `run_on_colab.sh train <name>`. Runs are never overwritten. Free Colab gives one machine at a time.
 - The Colab access pass dies after an hour; `renew_colab_pass.py` renews it and can take back a machine the CLI has dropped. Do that before
   retraining anything. `src/plot_curves.py <runs>` draws the learning curves; `src/score_practice.py` gives rough practice scores.
+- Stage 9 sets: `src/reader_sets.py make` (7 minutes), `judge` (DeepSeek reads the declines), `sift` (seconds), `declines` (60 to read); then
+  `src/prepare_run.py reader9 2B <seed>` and `run_alone_on_colab.sh train reader9-2B-<seed>`. The run also saves the untrained model's answers.
 - `src/judge_training.py` has two AI judges check the examples for the new documents; `src/build_training.py` leaves out what they have not passed.
 - `src/tune_search.py make <run>`, `run_alone_on_colab.sh tune_search <run>`, `src/tune_search.py score <run>` train and score the search model in 5 parts;
   `finish <run> <training> <new run>` and the notebook `finish_search` train the chosen setting on everything. Rules kept out for a locked test, and their close

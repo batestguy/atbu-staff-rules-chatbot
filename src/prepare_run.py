@@ -1,6 +1,6 @@
 """Fill runs/<name>/ with the settings and examples for one training run. Never in git.
 
-    .venv\\Scripts\\python.exe src\\prepare_run.py memory 2B 3407 [setting=value ...]
+    .venv\\Scripts\\python.exe src\\prepare_run.py memory|reader|reader9 2B 3407 [setting=value ...]
     then, in WSL:  notebooks/run_on_colab.sh train memory-2B-3407
 """
 import hashlib
@@ -12,7 +12,10 @@ from check_questions import ROOT
 
 REVISION = {"0.8B": "2fc06364715b967f1860aea9cf38778875588b17", "2B": "15852e8c16360a2fea060d615a32b45270f8a8fc"}
 SETTINGS = {"memory": {"epochs": 8, "batch": 8, "accumulate": 1, "max_tokens": 1024},
-            "reader": {"epochs": 3, "batch": 4, "accumulate": 2, "max_tokens": 2048}}
+            "reader": {"epochs": 3, "batch": 4, "accumulate": 2, "max_tokens": 2048},
+            # Stage 9, on the rules the search returns. Longer prompts, so 2 at a time; 10 of 3,539 were over 3,072 tokens before the declines were filtered.
+            "reader9": {"epochs": 2, "batch": 2, "accumulate": 4, "max_tokens": 3072, "untrained_too": True}}
+DATA = {"memory": ("train", "memory"), "reader": ("train", "reader"), "reader9": ("train_search", "reader")}       # folder and first word of the files
 SHARED = {"rank": 16, "learning_rate": 2e-4, "save_every": 100}
 
 
@@ -20,13 +23,13 @@ def main():
     kind, size, seed, *changes = sys.argv[1:]
     settings = {**SHARED, **SETTINGS[kind], **{k: json.loads(v) for k, v in (c.split("=") for c in changes)}}
     label = "-".join([kind, size, seed] + [c.replace("=", "") for c in changes])
-    out, data = ROOT / "runs" / label, ROOT / "data" / "processed" / "train"
+    out, data = ROOT / "runs" / label, ROOT / "data" / "processed" / DATA[kind][0]
     if (out / "config.json").exists():
         sys.exit(f"{out} already exists. Runs are never overwritten.")
     out.mkdir(parents=True, exist_ok=True)
     sums = {}
     for part in ("train", "practice"):
-        shutil.copyfile(data / f"{kind}_{part}.jsonl", out / f"{part}.jsonl")
+        shutil.copyfile(data / f"{DATA[kind][1]}_{part}.jsonl", out / f"{part}.jsonl")
         sums[f"{part}.jsonl"] = hashlib.sha256((out / f"{part}.jsonl").read_bytes()).hexdigest()
     config = {"run": label, "kind": kind, "model": f"Qwen/Qwen3.5-{size}", "revision": REVISION[size], "seed": int(seed),
               **settings, "data_sha256": sums}
