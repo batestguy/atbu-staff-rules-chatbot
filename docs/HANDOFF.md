@@ -23,7 +23,7 @@ Approved by the owner on 2026-12-27. Picture: `docs/architecture.html`.
 | 6. Second locked test | **Locked on 2026-12-27** (`eval/test_lock_2.json`): 100 questions on the six new documents, 98 rules used, 50 rules kept out of training. Two AI judges passed every question; no person has checked it. Nobody opens it again until the final run |
 | 7. New examples and search tuning | **Done on 2026-12-30.** In use on the laptop: the trained search, the small re-ranker (`models/atbu-search-1`, `models/atbu-rerank-1`) and the everyday phrasings, in word search only. All 1,344 examples for the six new documents are judged by two AI judges: 3,032 of 3,196 examples are in use. |
 | 8. DeepSeek manager and LangGraph | **Written and judged on 2026-12-30; it passes its gate** (961 of 1,000 against 932 for the fixed steps; 3.1 s typical): `src/steps.py` (fixed steps, cards, code check), `src/manager.py` (DeepSeek), `src/graph.py` (LangGraph), `src/score_manager.py` (the gate). Reader is not connected: without it the graph shows the cards alone |
-| 9. Retrain Reader | **Sets ready, first run started on 2026-12-31** (`runs/reader9-2B-3407`). `src/reader_sets.py` builds the sets from what the search returns; DeepSeek threw out 383 of 954 declines that the rules shown answer at least in part. 3,186 examples for training, 245 for practice, 1 in 6 a decline. A second reading of 60 passes (0 clear, 2 arguable, limit 5) |
+| 9. Retrain Reader | **Sets ready, first run paused at step 200 of 886 on 2026-12-31** (`runs/reader9-2B-3407`). `src/reader_sets.py` builds the sets from what the search returns; DeepSeek threw out 383 of 954 declines that the rules shown answer at least in part. 3,186 examples for training, 245 for practice, 1 in 6 a decline. A second reading of 60 passes (0 clear, 2 arguable, limit 5) |
 | 10 to 12. Final test, web and phone, release | Not started |
 
 On GitHub: the work since the combined design is on the branch `rag-langgraph`, last pushed on 2026-12-31 at the owner's order and not merged
@@ -52,7 +52,25 @@ Later:
 
 ## Start here next time
 
-State on 2026-12-31: stages 7 and 8 are finished and pushed, except that Reader is not connected to the graph. Reader's first stage 9 run was started on Colab (session `atbu-reader9-2b-3407`): see whether `runs/reader9-2B-3407/` holds `adapter.tar` and `practice_answers.json`, and that `colab sessions` is empty afterwards. First thing to do: point 1.2.
+State on 2026-12-31: stages 7 and 8 are finished and pushed, except that Reader is not connected to the graph. **Reader's first stage 9 run is paused at step 200 of 886**, at the owner's wish, because the laptop was on battery.
+Saved and whole on the laptop (checksums compared, 07:45): `checkpoint.tar` at step 200 and `untrained_answers.json` (245 answers). No Colab machine is running. **First thing to do: go on with the run**, by the line under the table below. About 2 hours are left: 100 steps took
+about 15 minutes, and the practice answers come at the end. There are no results yet; the untrained answers have not been read or marked.
+
+Before starting: plug the laptop in, and close programs that are not needed. On 2026-12-31 Claude Code stopped the copying job because the laptop was low on memory, while the training itself went on. Started from an ordinary WSL window, the job does not depend on Claude Code.
+
+**The checkpoints of Reader's run.** Look in `runs/reader9-2B-3407/` to see how far it got:
+
+| File there | What is done | What the same line does next |
+|---|---|---|
+| Only `config.json`, `train.jsonl`, `practice.jsonl` | Sets checked and sent | Starts from the beginning |
+| `untrained_answers.json` | The untrained model has answered the 245 practice questions | Skips that and trains |
+| `checkpoint.tar` | Part of the training; replaced every 100 steps. `tar tf` shows the step in the folder's name | Goes on from that step, on a new machine if need be |
+| `history.json`, `adapter.tar` | Training is finished | Only the practice answers are left |
+| `practice_answers.json` | Everything | Nothing: compare the two sets of answers, then release the machine |
+
+To go on, in WSL from the project folder: `bash notebooks/run_alone_on_colab.sh train reader9-2B-3407`. Do not run `src/prepare_run.py` again and do not change files in that folder. The script finds the old machine if it still runs, or
+takes a new one and sends the saves back. A file ending in `.new` is a copy that was cut off: ignore it. `run-*.log` can lag behind: on 2026-12-31 it stood still for minutes while the GPU was at work (`nvidia-smi` through `colab console`).
+At the end: `colab stop -s atbu-reader9-2b-3407`, and see that `colab sessions` is empty.
 
 1. **The next phase: stage 9, retraining Reader.**
    1. **Stage 7 is finished.** The phrasings are in `data/processed/phrasings/` and used by word search (`PHRASINGS` in `src/search.py`; False turns them off). If a rule or the writer's instructions change, the search stops and says so: run
