@@ -9,13 +9,16 @@ every explanation. Three parts work together:
 
 Without internet, the phone app uses the search and the fine-tuned model alone.
 
-**Status (2026-12-30): search built and trained, not yet good enough.** For 92.4% of 2,881 practice questions that AI wrote from the eight documents, it finds every needed
+**Status (2027-01-01): search and explaining model trained, neither ready to release.** For 92.4% of 2,881 practice questions that AI wrote from the eight documents, the search finds every needed
 rule in its first 8 (88.5% in its first 5); untrained it was 76.2%. The goal is 95%. Real questions may be harder. Two small models do this: one finds the rules, the other
 puts the first 15 in a better order. Neither has been tried on a phone.
 Eight documents are in the search. The six added last give 768 clauses (rules, definitions and some examples), checked against their pages by AI, not by a person.
 Done: the two staff rules are split into 800 clauses, 150 test questions on them
 and 100 on the other documents are locked, and two first models are trained and kept private. The one that is handed the rule (Reader) did much better on practice questions
-than the one that answers from memory. Neither has been compared with the untrained model, so this does not show that training helped.
+than the one that answers from memory. Trained again on what the search returns, Reader has now
+been compared with the same model untrained, on 245 practice questions (two runs): it points to the right rule for 172 and 176 of 206, against 145; it says the rules do not answer for
+31 and 30 of the 39 questions where it should, against 9; but it gives every number of the right answer for only 33 and 32 of 59, against 51 for the untrained model, whose answers are about nine times longer.
+These are automatic marks for the full-size model on questions AI wrote, with the needed rule put in when the search missed it. Nobody has judged whether the explanations are right.
 Built: the DeepSeek and LangGraph part. With DeepSeek choosing, every needed rule is among the 8 shown for 961 of 1,000 practice questions, against 932 without it. It is not joined to the fine-tuned model yet. Not built: the web page and the phone app. Permission not given. Nothing released.
 Next steps: [docs/HANDOFF.md](docs/HANDOFF.md).
 This repository contains no ATBU text. The only thing online is a speed trial of the untrained models:

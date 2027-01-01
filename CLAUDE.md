@@ -7,7 +7,7 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 9 (retraining Reader; sets ready, first run `reader9-2B-3407` paused at step 200 of 886 on 2026-12-31: go on with it). Stage 8 passed its gate: DeepSeek as manager shows every needed rule for 961 of 1,000 practice questions, the fixed steps for 932.** The trained search, a small re-ranker picked by the owner for the phone, and everyday phrasings (word search only) are in use:
+**Current stage: 9 (retraining Reader; first run `reader9-2B-3407` finished on 2027-01-01; two seeds with one pass done, the third put off; next: the missing numbers). Stage 8 passed its gate: DeepSeek as manager shows every needed rule for 961 of 1,000 practice questions, the fixed steps for 932.** The trained search, a small re-ranker picked by the owner for the phone, and everyday phrasings (word search only) are in use:
 every needed rule in the first 5 for 88.5% and first 8 for 92.4% of 2,881 practice questions (untrained 69.3% and 76.2%; gate 95%, not met). Stages 1 to 6 are done but for the phone trial and the untrained 2B with real search. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
 (`eval/test_lock.json`, `eval/test_lock_2.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
@@ -113,7 +113,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - `run_on_colab.sh <notebook>` (from WSL) runs a notebook part by part on a free T4 and copies each save to `runs/`. Run it again to go on
   after an interruption. Notebooks write to `saved/` through `once()` and `pack()`, and train with `resume_from_checkpoint`.
 - `run_alone_on_colab.sh <notebook> <run>` does the same for a weak internet line: the notebook goes on when the line drops. Use it for `tune_search` and
-  `finish_search`, `rerank` and `finish_rerank`. Three machines were taken back about 20 minutes after the last live connection closed, so the script keeps one open. `train.ipynb` works with it as far as the saves (2026-12-31); its end has not been seen yet.
+  `finish_search`, `rerank` and `finish_rerank`. Three machines were taken back about 20 minutes after the last live connection closed, so the script keeps one open. `train.ipynb` works with it to the end (2027-01-01). A copy that hangs is given up after 20 minutes and tried again.
 - Real runs: `src/build_training.py` makes the sets, `src/prepare_run.py memory|reader 2B <seed>` fills `runs/<name>/`, then
   `run_on_colab.sh train <name>`. Runs are never overwritten. Free Colab gives one machine at a time.
 - The Colab access pass dies after an hour; `renew_colab_pass.py` renews it and can take back a machine the CLI has dropped. Do that before
