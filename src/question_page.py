@@ -13,6 +13,7 @@ import re
 import sys
 
 from check_questions import PRIVATE, load, problems
+from prompts import name
 from review_page import highlight
 
 TITLES = {"fact": "Plain facts", "situation": "Real-life situations", "follow_up": "Conversations",
@@ -92,7 +93,8 @@ def rule(q, clauses):
         text = c["text"] if c["kind"] == "table" else flat(c["text"])
         # An item in a list means little without the words above it: who it is for, and when it applies.
         above = f"<p><strong>Comes under:</strong> {highlight(flat(c['lead_in']))}</p>" if c["lead_in"] else ""
-        out.append(f"<h3>{BOOK[c['staff_group']]}, {html.escape(c['section'])}, page {c['page_start']}</h3>{above}"
+        place = name(c) if c["staff_group"] == "all" else f"{BOOK[c['staff_group']]}, {c['section']}, page {c['page_start']}"
+        out.append(f"<h3>{html.escape(place)}</h3>{above}"
                    f'<pre tabindex="0">{highlight(text)}</pre>')
     return "".join(out)
 
@@ -116,13 +118,13 @@ def to_check(questions, clauses, judged):
 
 def build(questions, clauses, judged=NOBODY):
     left = to_check(questions, clauses, judged)
-    who = {"senior": "senior staff", "junior": "junior staff", "both": "all staff"}
+    who = {"senior": "senior staff", "junior": "junior staff", "both": "all staff", "all": "everyone"}
     shown = [{"id": q["id"], "type": q["type"], "title": f"{TITLES[q['type']]} {q['id'][-2:]} ({who[q['staff_group']]})",
               "talk": "".join(f"<p><strong>Staff:</strong> {html.escape(a)}</p><p class='a'><strong>Answer:</strong> {html.escape(b)}</p>"
                               for a, b in zip(q["questions"], q["answers"])),
               "rule": rule(q, clauses)} for q in left]
-    options = "".join(f'<option value="{t}">{name} ({n})</option>'
-                      for t, name in TITLES.items() if (n := sum(q["type"] == t for q in left)))
+    options = "".join(f'<option value="{t}">{title} ({n})</option>'
+                      for t, title in TITLES.items() if (n := sum(q["type"] == t for q in left)))
     data = json.dumps(shown, ensure_ascii=False).replace("</", "<\\/")
     return PAGE.replace("__OPTIONS__", options).replace("__STAMP__", stamp(questions)).replace("__DATA__", data)
 

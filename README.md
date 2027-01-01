@@ -19,6 +19,7 @@ than the one that answers from memory. Trained again on what the search returns,
 been compared with the same model untrained, on 245 practice questions (two runs): it points to the right rule for 172 and 176 of 206, against 145; it says the rules do not answer for
 31 and 30 of the 39 questions where it should, against 9; but it gives every number of the right answer for only 33 and 32 of 59, against 51 for the untrained model, whose answers are about nine times longer.
 These are automatic marks for the full-size model on questions AI wrote, with the needed rule put in when the search missed it. Nobody has judged whether the explanations are right.
+Next: more training examples with dates, sums, tables and two-part answers. The plan is written; the training has not started.
 Built: the DeepSeek and LangGraph part. With DeepSeek choosing, every needed rule is among the 8 shown for 961 of 1,000 practice questions, against 932 without it. It is not joined to the fine-tuned model yet. Not built: the web page and the phone app. Permission not given. Nothing released.
 Next steps: [docs/HANDOFF.md](docs/HANDOFF.md).
 This repository contains no ATBU text. The only thing online is a speed trial of the untrained models:
