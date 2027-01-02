@@ -97,6 +97,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - The limits are in code, not in the prompt: at most 3 searches, 8 seconds, rule ids only, unknown ids thrown away, 3 to 8 rules to Reader.
 - `src/reader.py` runs the compact Reader in llama.cpp (`.tools/`, fetched by `src/reader.py engine`), on this computer only, with the engine's log and prompt store off: keep them off. After any change to its prompt, settings or engine run
   `src/reader.py time compact-2B-3408` (13 minutes): it also compares the answers with those scored.
+- `src/live_check.py run|sheets|mark` asks new questions through the whole system and has AI readers mark them blind; files in `data/processed/live_check/`. Its 60 questions have been used to choose: no fresh test, and never training examples.
 - `web/app.py` serves the page in `web/static/` (plain HTML, CSS and JavaScript, nothing loaded from elsewhere). Keep it on 127.0.0.1 until the owner orders otherwise. Text from the server is put in as text, never as HTML. After a change look at it at phone width and run an accessibility check with an answer open.
 - Reader gets the user's own words. The manager's rewording is for searching only.
 - The key is in the user's environment as `DEEPSEEK_API_KEY`. Never print it, write it to a file, or put it in the web page or phone app.
