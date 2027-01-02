@@ -65,7 +65,7 @@ After the first question:
 
 ## The About page
 
-Idea and people, as one flowing text with the director's face beside it; how it works, in six numbered steps joined by the braid (it is a real order); why not a general chatbot; where it helps (meetings, staff, students); the architecture; what it cannot do.
+"The team, and why we built this": who, the difficulty, the answer, as one flowing text with the director's face beside it; how it works, in six numbered steps joined by the braid (it is a real order); why not a general chatbot; where it helps (meetings, staff, students); the architecture; what it cannot do.
 
 Rules for its words:
 
@@ -86,7 +86,7 @@ never behind words. Where there is no room beside the talk, four of them stand f
 
 ## What is not in git
 
-`web/private/` holds the crest, photographs, page pictures, where each came from (`source/SOURCES.txt`) and `people.json` (the text about the idea, names and positions). The repository is public, and permission for ATBU material is pending. Without that folder the page still works, with no pictures or names.
+`web/private/` holds the crest, photographs, page pictures, where each came from (`source/SOURCES.txt`) and `people.json` (the text about the team and the purpose, names and positions). The repository is public, and permission for ATBU material is pending. Without that folder the page still works, with no pictures or names.
 
 To add a person: put the photograph in `web/private/pictures/`, upright and at least 400 by 480 pixels, and its file name under `"photo"` in `people.json`. Until then the initials stand in the arch.
 
