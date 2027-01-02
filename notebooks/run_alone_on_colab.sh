@@ -9,7 +9,7 @@ notebook=$1; run=${2:-$1}; out=runs/${run:?}; mkdir -p "$out"
 log=run-$(date +%m%d-%H%M).log      # one for each start, so a new machine never replaces what the last one printed
 session=${SESSION:-atbu-$(echo "$run" | tr '_.' '--' | tr 'A-Z' 'a-z')}
 alive() { timeout 30 colab status -s "$session" 2>&1 | grep -q 'Hardware'; }
-renew() { timeout 60 python3 notebooks/renew_colab_pass.py "$session" >/dev/null 2>&1; }   # the access pass dies after an hour
+renew() { timeout 60 python3 notebooks/renew_colab_pass.py "$session" >/dev/null 2>&1; }   # the access pass lasts an hour; the CLI renews it too since 0.8.1
 stop() { echo "STOPPED: $1. Run the same line again to go on."; exit 1; }
 again() { for wait in 3 5 10 20 40 60 0; do "$@" && return 0; sleep $wait; renew; done; return 1; }
 get() { timeout "${3:-60}" colab download -s "$session" "/content/saved/$1" "$2.new" </dev/null >/dev/null 2>&1 && [ -s "$2.new" ]; }
@@ -36,7 +36,7 @@ P
 }
 
 if ! alive && ! { sleep 10; renew; alive; }; then
-    timeout 300 colab new -s "$session" --gpu T4 2>&1 | grep -v "new version of Colab\|colab update\|enable_update_check\|^$" | tail -4 | cut -c1-300
+    timeout 300 colab new -s "$session" --gpu T4 2>&1 | grep -v "new version of Colab\|colab update\|enable_update_check\|OS keyring\|^$" | tail -4 | cut -c1-300
     alive || stop "no GPU session"
     rm -f "$out/sent.txt"
 fi

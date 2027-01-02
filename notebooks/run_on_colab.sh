@@ -7,9 +7,9 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 notebook=$1; run=${2:-$1}; out=runs/${run:?}; mkdir -p "$out/parts"
 session=${SESSION:-atbu-$(echo "$run" | tr '_.' '--' | tr 'A-Z' 'a-z')}
-quiet() { grep -v 'new version of Colab\|colab update\|enable_update_check' | sed '/^$/d'; }
+quiet() { grep -v 'new version of Colab\|colab update\|enable_update_check\|OS keyring' | sed '/^$/d'; }
 alive() { colab status -s "$session" 2>&1 | grep -q 'Hardware'; }
-renew() { python3 notebooks/renew_colab_pass.py "$session" >/dev/null 2>&1; }   # the access pass dies after an hour
+renew() { python3 notebooks/renew_colab_pass.py "$session" >/dev/null 2>&1; }   # the access pass lasts an hour; the CLI renews it too since 0.8.1
 
 pull() {   # small files first; a stalled copy is given up and tried again next time. index.json lists each finished save with its checksum: copy what is new, and keep it only if it is whole
     timeout 60 colab download -s "$session" /content/saved/index.json "$out/index.new" >/dev/null 2>&1 || return 1

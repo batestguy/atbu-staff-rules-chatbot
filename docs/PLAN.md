@@ -435,3 +435,20 @@ If D does not beat C, publish that and ship whichever passes. If none passes, th
   **It is kept if** all of these hold, by `even_marks()` of `src/score_practice.py` (full model in brackets): points to the right rule for at least 168 of 206 and for at most 6 fewer than the full one (176), so at least 170; declines at least 28 of the 39 it should (30); at most 8 of the 206 it should not (2); at most 8 of 245 with a number the rules lack (6); every number for at most 4 fewer than the full one (32 of 59), so at least 28; at most 2 cut off (0); and on the processor the same rules named, or a decline too, for at least 46 of the 49.
   The first, third, fourth and fifth are the limits every Reader run had to keep. The others are the assistant's choice. What staff would see after both code checks is reported, without a limit, and so are the answers that differ.
   **If it is not kept,** a less compressed file is tried next, at the owner's order; the limits stay. If only the processor differs too often, all 245 are asked there and that result counts.
+- 2027-01-02: **The compact version is kept: it holds all eight limits** (`runs/compact-2B-3408`; `src/compact.py score compact-2B-3408`; the file is `models/atbu-reader-1-Q4_K_M.gguf`, 1,322,981,728 bytes, sha256 `5775e73c...`, the same on the laptop as on the machine that made it). The full model first gave 21 of 21 practice answers word for word as before.
+
+  | On the 245 practice questions | Full | Compact | Limit |
+  |---|---|---|---|
+  | points to the right rule | 176 of 206 | **173** | 168, and 170 |
+  | declines when it should | 30 of 39 | **30** | 28 |
+  | declines when it should not | 2 of 206 | **6** | at most 8 |
+  | a number the rules lack | 6 of 245 | **4** | at most 8 |
+  | gives every number | 32 of 59 | **31** | 28 |
+  | cut off | 0 | **0** | at most 2 |
+  | on the processor the same rules, or a decline too | | **48 of 49** | 46 |
+
+  **What is worse:** it declines 4 questions that the full one answers. 95 of 245 answers are word for word the same. In 29 the rule, the decline or a number differs; read by the assistant only, not blind, about six of these are newly wrong or misleading and about six are better.
+  **What staff would see after both code checks** (full, compact): whole 196 and 194, shortened 8 and 9, hidden 9 and 6, declined 32 and 36.
+  **Speed, without a limit:** on Colab's 2 processor cores an answer typically takes 41 seconds, the longest 111 (it reads about 27 tokens a second and writes 5.6). That may be too slow for the phone without internet. Neither the laptop nor a phone has been timed.
+  **One slip on the way, without effect on the answers:** the engine was first started with room for 4,096 tokens, and one practice prompt has 4,135, so it refused. It was raised to 8,192 and the questions were asked again; the file was not made again. The phone and the web need more room than 4,096 too.
+  One seed, practice questions, marks by program; no person has read these answers. The locked tests have not been touched.
