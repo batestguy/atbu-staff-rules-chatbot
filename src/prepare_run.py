@@ -1,6 +1,6 @@
 """Fill runs/<name>/ with the settings and examples for one training run. Never in git.
 
-    .venv\\Scripts\\python.exe src\\prepare_run.py memory|reader|reader9 2B 3407 [setting=value ...]
+    .venv\\Scripts\\python.exe src\\prepare_run.py memory|reader|reader9|numbers 2B 3407 [setting=value ...]
     then, in WSL:  notebooks/run_on_colab.sh train memory-2B-3407
 """
 import hashlib
@@ -14,8 +14,10 @@ REVISION = {"0.8B": "2fc06364715b967f1860aea9cf38778875588b17", "2B": "15852e8c1
 SETTINGS = {"memory": {"epochs": 8, "batch": 8, "accumulate": 1, "max_tokens": 1024},
             "reader": {"epochs": 3, "batch": 4, "accumulate": 2, "max_tokens": 2048},
             # Stage 9, on the rules the search returns. Longer prompts, so 2 at a time; 10 of 3,539 were over 3,072 tokens before the declines were filtered.
-            "reader9": {"epochs": 2, "batch": 2, "accumulate": 4, "max_tokens": 3072, "untrained_too": True}}
-DATA = {"memory": ("train", "memory"), "reader": ("train", "reader"), "reader9": ("train_search", "reader")}       # folder and first word of the files
+            "reader9": {"epochs": 2, "batch": 2, "accumulate": 4, "max_tokens": 3072, "untrained_too": True},
+            # The same with the number examples added, and one pass (docs/PLAN.md, 2027-01-01). The untrained answers are there already.
+            "numbers": {"epochs": 1, "batch": 2, "accumulate": 4, "max_tokens": 3072}}
+DATA = {"memory": ("train", "memory"), "reader": ("train", "reader"), "reader9": ("train_search", "reader"), "numbers": ("train_search_numbers", "reader")}       # folder and first word of the files
 SHARED = {"rank": 16, "learning_rate": 2e-4, "save_every": 100}
 
 
