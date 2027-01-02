@@ -13,3 +13,6 @@ rapidocr-onnxruntime==1.4.4
 opencv-python==5.1.0.95
 # The online steps (src/graph.py). DeepSeek is called with Python's own urllib, so it needs no package
 langgraph==1.3.6
+# The web page (web/app.py). Both also come with gradio
+fastapi==0.168.5
+uvicorn==0.58.0

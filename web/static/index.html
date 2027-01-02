@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the ATBU staff rules</title>
+<meta name="description" content="Find a staff rule of ATBU, word for word, with a short explanation. A trial, not an official service.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect y='2' width='16' height='5' rx='1' fill='%2326336b'/%3E%3Crect x='1' y='8' width='14' height='5' rx='1' fill='%231f6a73'/%3E%3Crect x='11' y='2' width='2' height='9' fill='%23ffd84a'/%3E%3C/svg%3E">
+<link rel="preload" href="/static/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a class="skip" href="#question">Skip to the question box</a>
+
+<header>
+  <h1>Ask the ATBU staff rules</h1>
+  <p id="intro">Get the rule itself, word for word, and a short explanation in plain English.</p>
+</header>
+
+<main>
+  <div id="talk"></div>
+  <p id="status" role="status"></p>
+
+  <form id="form" autocomplete="off">
+    <label for="question" id="label">Your question</label>
+    <textarea id="question" name="question" rows="3" maxlength="600" required aria-describedby="care"></textarea>
+    <p id="care"><strong>Leave out names and private details.</strong> Your question goes to DeepSeek, an AI company in China, which may keep it. This page keeps no copy.</p>
+    <p id="wrong" role="alert"></p>
+    <div class="buttons">
+      <button type="submit" id="send">Find the rules</button>
+      <button type="button" id="fresh" class="quiet" hidden>Start a new question</button>
+    </div>
+  </form>
+
+  <section id="examples" aria-labelledby="try">
+    <h2 id="try">Or try one of these</h2>
+    <ul>
+      <li><button type="button" class="example">How many days of casual leave do I get?</button></li>
+      <li><button type="button" class="example">What happens if I stay away from work without permission?</button></li>
+      <li><button type="button" class="example">Who owns something I invent at work?</button></li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <h2>Before you rely on an answer</h2>
+  <ul>
+    <li>This is a trial. It is not an official service of the university.</li>
+    <li>Nobody has confirmed that these documents are still in force. For a decision that matters, ask the Registry.</li>
+    <li>A small AI model writes the explanations, and it can be wrong. Check them against the rule.</li>
+  </ul>
+  <h2>What it searches</h2>
+  <ul class="shelf">
+    <li data-book="Senior staff rules">Senior staff rules</li>
+    <li data-book="Junior staff rules">Junior staff rules</li>
+    <li data-book="Postgraduate regulations 2025">Postgraduate regulations 2025</li>
+    <li data-book="AI policy">AI policy</li>
+    <li data-book="Research ethics policy 2022">Research ethics policy 2022</li>
+    <li data-book="Intellectual property policy 2022">Intellectual property policy 2022</li>
+    <li data-book="ICT policy 2021-2025">ICT policy 2021-2025</li>
+    <li data-book="ATBU Act">ATBU Act</li>
+  </ul>
+</footer>
+
+<noscript><p class="noscript">This page needs JavaScript to send your question.</p></noscript>
+<script src="/static/app.js"></script>
+</body>
+</html>

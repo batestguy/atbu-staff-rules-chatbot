@@ -28,7 +28,7 @@ def links():
 
 def card(clause):
     """What is shown for a rule: its exact words, where they stand, how sure we are of them, and ATBU's own PDF."""
-    return {"id": clause["id"], "name": name(clause), "document": BOOK[clause["doc_id"]], "section": clause["section"], "page": clause["page_start"],
+    return {"id": clause["id"], "name": name(clause), "document": BOOK[clause["doc_id"]], "section": clause["section"], "title": clause.get("section_title") or "", "kind": clause.get("kind", ""), "page": clause["page_start"],
             "comes_under": clause.get("lead_in") or "", "text": clause["text"], "version": clause.get("version", ""), "label": clause.get("label") or "",
             "status": STATUS, "link": f"{links()[clause['doc_id']]}#page={clause['page_start']}" if clause["doc_id"] in links() else ""}
 
