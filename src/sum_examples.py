@@ -4,6 +4,8 @@
     .venv\\Scripts\\python.exe src\\sum_examples.py check questions  the 40 new test questions: 30 with a sum, 10 with a number but no sum
     .venv\\Scripts\\python.exe src\\sum_examples.py sheets questions two sheets for two AI judges, with the spoiled copies in planted_questions.jsonl
     .venv\\Scripts\\python.exe src\\sum_examples.py mark questions   after they have written judge/questions_<sheet>_<judge>.json
+    the same three with "examples"                                    what Reader is to learn from: the files in EXAMPLES, with planted_examples.jsonl
+    .venv\\Scripts\\python.exe src\\sum_examples.py page examples    30 passed examples at random, for the owner to read
 
 Works in data/processed/train_sums/. One record per line as for src/number_examples.py. "sort" is sum or none, and "sums" holds the sums of the
 answer, in order, as Reader would have to write them: they are done by the calculator and every result must stand in the answer.
@@ -20,19 +22,25 @@ from judge_numbers import TEST, TRAIN, bare, kept, verdicts
 from judge_questions import read, write
 from judge_training import lines, sheets
 from number_examples import FOLDER as OLDER
+from mark_sums import left_over
 from number_examples import close_to, material
-from sums import Unreadable, numbers_in, plain, worked
+from sums import SUM, Unreadable, numbers_in, plain, settle, worked
 from tune_search import groups, relatives
 
 FOLDER = OLDER.parent / "train_sums"
 SEED, FAMILIES, WANTED = 20270103, 25, {"sum": 30, "none": 10}
-SHEETS, FILLED = {"questions": "12"}, 20        # examples passed before that are added to each sheet, so that spoiled copies are not half of it
+SHEETS, FILLED = {"questions": "12", "examples": "123"}, {"questions": 20, "examples": 0}        # examples passed before that are added to each sheet, so that spoiled copies are not half of it
+EXAMPLES, READ = ("marked", "older_marked", "new_sums", "new_none"), 30
 key_at = lambda name, s: ROOT / ".tmp" / f"sum_judge_key_{name}_{s}.json"
 
 
 def draw(rules, pairs, seed=SEED, n=FAMILIES):
     """Whole families of close relatives, at random, from the rules that the sums we have rest on."""
     return sorted(i for family in random.Random(seed).sample(sorted(map(sorted, groups(sorted(rules), pairs))), n) for i in family)
+
+
+def records_of(name):
+    return [r for f in (EXAMPLES if name == "examples" else (name,)) for r in lines(FOLDER / f"{f}.jsonl")]
 
 
 def given(record, clauses):
@@ -67,13 +75,13 @@ def deal(records, planted, fill, names, seed=SEED):
 
 
 def make_sheets(name):
-    folder, names, records, planted = FOLDER / "judge", SHEETS[name], lines(FOLDER / f"{name}.jsonl"), lines(FOLDER / f"planted_{name}.jsonl")
+    folder, names, records, planted = FOLDER / "judge", SHEETS[name], records_of(name), lines(FOLDER / f"planted_{name}.jsonl")
     if list(folder.glob(f"{name}_?_[ab].json")):
         sys.exit("Judging has begun already. Nothing changed.")
     if {p["of"] for p in planted} - {r["questions"][0] for r in records} or len({p["of"] for p in planted}) < len(planted):
         sys.exit("A spoiled copy has no original or two.")
     folder.mkdir(exist_ok=True)
-    fill = random.Random(SEED).sample([r for f in TRAIN for r in kept(f)], FILLED * len(names))
+    fill = random.Random(SEED).sample([r for f in TRAIN for r in kept(f)], FILLED[name] * len(names))
     dealt = deal([bare(r) for r in records], [{**p, "example": bare(p["example"])} for p in planted], [bare(r) for r in fill], names)
     for s, (sheet, key) in sheets(*dealt, material()[0]).items():
         (folder / f"{name}_{s}.txt").write_text(sheet, encoding="utf-8", newline="\n")
@@ -82,7 +90,7 @@ def make_sheets(name):
 
 
 def mark(name):
-    names, mine = SHEETS[name], {r["questions"][0] for r in lines(FOLDER / f"{name}.jsonl")}
+    names, mine = SHEETS[name], {r["questions"][0] for r in records_of(name)}
     dropped, report = verdicts({s: read(key_at(name, s), None) for s in names}, {(s, j): read(FOLDER / "judge" / f"{name}_{s}_{j}.json", None) for s in names for j in "ab"})
     for r in report:
         print(r)
@@ -94,9 +102,51 @@ def mark(name):
         print(" -" if q in mine else " (passed before)", q, why)
 
 
+def passed():
+    """The examples with sums that both judges passed: (file, record). judge/examples_out.json holds those taken out later, with the reason."""
+    out = {**read(FOLDER / "judge" / "examples_report.json", None)["rejected"], **read(FOLDER / "judge" / "examples_out.json", {})}
+    return [(f, r) for f in EXAMPLES for r in lines(FOLDER / f"{f}.jsonl") if r["questions"][0] not in out]
+
+
+def page(records, clauses, title, name):
+    import question_page
+    question_page.TITLES = {"sum": "Sums, as staff will read them", "none": "A number, but no sum"}
+    rows = [{**r, "id": f"sum-{n:03d}", "type": r.get("sort", "sum"), "answers": [SUM.sub(lambda m: m[2].strip(), a) for a in r["answers"]], "checked_by_owner": False, "searched": []} for n, r in enumerate(records, 1)]
+    text = question_page.build(rows, clauses).replace("Check the test questions", title).replace("question_checks.json", f"{name}_checks.json")
+    (FOLDER / f"{name}.html").write_text(text, encoding="utf-8", newline="\n")
+    print(FOLDER / f"{name}.html")
+
+
+def example_faults(records, clauses, free, shut):
+    """Every sum is done again from its own sources, nothing is left outside the braces, and no example stands twice or on a rule it may not use."""
+    out, seen = [], set()
+    for n, r in enumerate(records, 1):
+        rules = " ".join(f"{clauses[i].get('lead_in') or ''} {clauses[i]['text']} {clauses[i]['section']}" for i in r["clauses"])
+        for k, a in enumerate(r["answers"], 1):
+            sources = f"{' '.join(r['questions'][:k])} {rules}"
+            try:
+                settle(a, sources)
+            except Unreadable as e:
+                out.append((n, f"sum refused: {e}"))
+            if SUM.search(a) and (rest := left_over(a, sources)):
+                out.append((n, f"not accounted for: {rest}"))
+        if (r.get("sort") == "none") == bool(SUM.search(" ".join(r["answers"]))):
+            out.append((n, "sort and sums do not agree"))
+        if bad := [i for i in r["clauses"] if i in shut or i not in free]:
+            out.append((n, f"rule not for this set: {bad}"))
+        if r["questions"][0] in seen:
+            out.append((n, "the same question twice"))
+        seen.add(r["questions"][0])
+    return out
+
+
 def main(step, name=None):
     if step in ("sheets", "mark"):
         return make_sheets(name) if step == "sheets" else mark(name)
+    if step == "page":
+        from check_questions import load
+        chosen = random.Random(SEED).sample([r for _, r in passed()], READ)
+        return page(chosen, load("second")[1], "Check 30 of the examples with sums", "thirty")
     clauses, tests, held, practice, free, _ = material()
     pairs, path = relatives(list(clauses.values())), FOLDER / "aside.json"
     if step == "aside":
@@ -108,7 +158,17 @@ def main(step, name=None):
         path.write_text(json.dumps({"seed": SEED, "rules": mine, "and their relatives": sorted(close_to(mine, pairs) - set(mine))}, indent=1), encoding="utf-8")
         print(len(mine), "rules set aside of", len(rules), "|", dict(Counter(clauses[i]["doc_id"] for i in mine)))
         return
-    aside, records = set(json.loads(path.read_text(encoding="utf-8"))["rules"]), lines(FOLDER / f"{name}.jsonl")
+    drawn, records = json.loads(path.read_text(encoding="utf-8")), records_of(name)
+    if name == "examples":
+        found = problems([{**r, "worked_out": [*r.get("worked_out", []), *(m[0].strip("{}") for a in r["answers"] for m in SUM.finditer(a))]} for r in records], clauses, held, read_test(tests))
+        found += example_faults(records, clauses, free, {*drawn["rules"], *drawn["and their relatives"]})
+        mine = [(runs(q), rare(q)) for r in [*practice, *lines(FOLDER / "questions.jsonl"), *lines(OLDER / "questions.jsonl")] for q in r["questions"]]
+        found += [(n, "too close to a practice question or a question with a number") for n, r in enumerate(records, 1) if any(too_close(q, mine) for q in r["questions"])]
+        print(len(records), "examples on", len({i for r in records for i in r["clauses"]}), "rules |", len(found), "problems")
+        for n, what in sorted(found):
+            print(f"  {n}: {what} | {records[n - 1]['questions'][0][:70]}")
+        return sys.exit(1) if found else None
+    aside = set(drawn["rules"])
     seen = [q for f in (*TRAIN, TEST) for r in lines(OLDER / f"{f}.jsonl") for q in r["questions"]] + [q for r in practice for q in r["questions"]]
     asked = [(runs(q), rare(q)) for q in seen]
     found = problems(records, clauses, held, read_test(tests))
@@ -126,6 +186,6 @@ def main(step, name=None):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    if sys.argv[1:] != ["aside"] and not (len(sys.argv) == 3 and sys.argv[1] in ("check", "sheets", "mark") and sys.argv[2] in SHEETS):
+    if sys.argv[1:] != ["aside"] and not (len(sys.argv) == 3 and sys.argv[1] in ("check", "sheets", "mark", "page") and sys.argv[2] in SHEETS and (sys.argv[1] != "page" or sys.argv[2] == "examples")):
         sys.exit(__doc__)
     main(*sys.argv[1:])
