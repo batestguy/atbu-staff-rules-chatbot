@@ -24,5 +24,5 @@ def test_the_sheet_does_not_name_a_model_and_the_marks_find_their_way_back():
 def test_the_answering_notebook_asks_exactly_as_the_training_notebook_does():
     code = lambda name: "".join("".join(c["source"]) for c in json.loads((ROOT / "notebooks" / f"{name}.ipynb").read_text(encoding="utf-8"))["cells"] if c["cell_type"] == "code")
     part = lambda text, a, b: text[text.index(a):text.index(b, text.index(a))]
-    for a, b in (("def prompt_for", "\n\n\ndef "), ("def answer_all", "\n\n\n"), ("model, processor =", "BF16"), ("%%capture", "from unsloth")):
+    for a, b in (("def prompt_for", "\n\n\ndef "), ("def answer_plain", "\n\n\n"), ("model, processor =", "BF16"), ("%%capture", "from unsloth")):
         assert part(code("train"), a, b) == part(code("answer") + "\n\n\n", a, b)
