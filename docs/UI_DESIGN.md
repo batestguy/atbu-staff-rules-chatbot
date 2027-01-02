@@ -82,7 +82,7 @@ Run it after every change. The tools below it are only those really in use; take
 ## The scattered pages
 
 `web/pictures.py` makes them: one inner page of each of the eight documents, its print in the colour of that book, on white paper. On a wide screen they lie scattered to the left and right of the talk, clearly to be seen (62%) and
-never behind words. Where there is no room beside the talk, four of them stand faintly (13%) behind it. They are decoration and hidden from screen readers.
+never behind words. Where there is no room beside the talk (phones and tablets, under 1,152 pixels), all eight lie behind it at full strength (owner, 2027-01-02); the words then stand on white sheets, with wide gaps between the sheets where the pages show. They are decoration and hidden from screen readers.
 
 ## What is not in git
 

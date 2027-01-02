@@ -29,16 +29,9 @@ button { font: inherit; cursor: pointer; }
 .skip:focus { top: .5rem; }
 #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* for screen readers: the same is to be seen in the answer */
 
-/* Pages of all eight rule books, each in its colour, lie scattered round the talk. Where there is no room beside it they are faint, behind the words. */
+/* Pages of all eight rule books, each in its colour, lie scattered round the talk, or behind it where there is no room beside it (see "No room beside the talk"). */
 .leaves { --half: 22rem; --w: clamp(12rem, calc((50vw - var(--half)) / 1.8), 20rem); position: fixed; inset: 0; z-index: -1; overflow: hidden; }
-.leaves img { position: absolute; width: 14rem; height: auto; opacity: .13; border-radius: 3px; }
-.leaves img:nth-child(odd) { left: var(--x); }
-.leaves img:nth-child(even) { right: var(--x); }
-.leaves img:nth-child(1) { --x: -3rem; top: 6vh; rotate: -7deg; }
-.leaves img:nth-child(2) { --x: -4rem; top: 18vh; rotate: 6deg; }
-.leaves img:nth-child(3) { --x: -4rem; top: 48vh; rotate: 5deg; }
-.leaves img:nth-child(4) { --x: -3rem; top: 62vh; rotate: -5deg; }
-.leaves img:nth-child(n + 5) { display: none; }
+.leaves img { position: absolute; width: var(--w); height: auto; border-radius: 3px; box-shadow: 0 0 0 1px var(--mist), 0 4px 14px rgb(33 11 87 / .16); }
 
 /* The gown: who this is from */
 .gown { position: relative; color: #fff; background: var(--gown); border-bottom: 7px solid; border-image: var(--cord) 7; }
@@ -279,6 +272,30 @@ footer a { color: var(--gold); }
 footer :focus-visible { outline-color: var(--gold); box-shadow: none; }
 .noscript { max-width: 52rem; margin-inline: auto; padding: 1rem var(--edge); color: var(--hood); font-weight: 700; }
 
+/* No room beside the talk: the pages lie behind it at full strength. So that words stay easy to read, they stand on white sheets, and the pages show in the wide gaps between. */
+@media (max-width: 71.99rem) {
+  .leaves { --w: clamp(10.5rem, 46vw, 19rem); }
+  .leaves img:nth-child(odd) { left: var(--x); }
+  .leaves img:nth-child(even) { right: var(--x); }
+  .leaves img:nth-child(1) { --x: -2vw; top: -4vh; rotate: -7deg; }
+  .leaves img:nth-child(2) { --x: -3vw; top: 2vh; rotate: 6deg; }
+  .leaves img:nth-child(3) { --x: 3vw; top: 24vh; rotate: 5deg; }
+  .leaves img:nth-child(4) { --x: 2vw; top: 29vh; rotate: -6deg; }
+  .leaves img:nth-child(5) { --x: -4vw; top: 50vh; rotate: -4deg; }
+  .leaves img:nth-child(6) { --x: -2vw; top: 55vh; rotate: 7deg; }
+  .leaves img:nth-child(7) { --x: 2vw; top: 76vh; rotate: 6deg; }
+  .leaves img:nth-child(8) { --x: 3vw; top: 80vh; rotate: -5deg; }
+  #intro, #examples, .about section { padding: 1.1rem 1rem 1.25rem; background: var(--page); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 6px 22px rgb(33 11 87 / .22); }
+  main { padding-top: 5rem; padding-bottom: 6rem; }
+  .asked main { padding-top: 2.5rem; }
+  form, #examples { margin-top: 5rem; }
+  .asked form { margin-top: 3rem; }
+  .about section, .about .go { margin-top: 7rem; }
+  .turn { margin-bottom: 5rem; }
+  .rules { margin-top: 3rem; }
+  .said { border-color: var(--line); }
+  .chart .band { padding: .8rem .7rem .9rem; }
+}
 @media (min-width: 40rem) { .views { height: 11rem; } }
 @media (min-width: 52rem) {
   .idea { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; align-items: center; }
@@ -310,8 +327,7 @@ footer :focus-visible { outline-color: var(--gold); box-shadow: none; }
 }
 @media (min-width: 72rem) {
   .chart { width: min(68rem, 100vw - 5rem); margin-left: 50%; translate: -50% 0; }
-  .leaves img { width: var(--w); opacity: .62; box-shadow: 0 0 0 1px var(--mist), 0 4px 14px rgb(33 11 87 / .16); }
-  .leaves img:nth-child(n) { display: block; }
+  .leaves img { opacity: .62; }
   .leaves img:nth-child(odd) { left: auto; right: calc(50% + var(--half) + var(--x)); }
   .leaves img:nth-child(even) { right: auto; left: calc(50% + var(--half) + var(--x)); }
   .leaves img:nth-child(1) { --x: 1rem; top: 10vh; rotate: -6deg; }
