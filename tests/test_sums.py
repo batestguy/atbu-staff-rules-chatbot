@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pytest
 
 from steps import check
-from sums import MONTHS, Unreadable, plain, settle, unknown, work_out, write_answer
+from sums import MONTHS, Unreadable, numbers_in, plain, settle, unknown, work_out, write_answer
 
 RIGHT = {
     # a date plus or minus
@@ -113,3 +113,7 @@ def test_the_code_check_shows_the_result_and_hides_what_it_cannot_trust():
     got = check("Four weeks from 5 May is {5 May + 4 weeks = 15 May}." + source, [rule], ["I came on 5 May."])
     assert got["explanation"] == "" and "sum" in got["note"]
     assert check("You may stay four weeks." + source, [rule], ["I came on 5 May."])["note"] == ""
+
+
+def test_numbers_in_a_text():
+    assert numbers_in("Pay N5,000.00 within four weeks") == {"5000", "4"} and numbers_in("No boats here") == set()

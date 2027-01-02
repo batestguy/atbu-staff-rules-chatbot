@@ -280,6 +280,11 @@ def plain(text):
     return re.sub(rf"\b({months}) (\d{{1,2}})\b(?! ({months}))", r"\2 \1 \1", text)
 
 
+def numbers_in(text):
+    """Every number of a text: in 'N5,000.00' it is 5000, in 'four weeks' it is 4."""
+    return set(re.findall(r"\d+(?:\.\d+)?", plain(text)))
+
+
 def unknown(text, known):
     """What a sum uses that stands neither in the question nor in a rule nor in an earlier result. known: all of these, as plain() gives them.
     One gap: the month of May on its own always passes, because "may" stands in most rules."""
