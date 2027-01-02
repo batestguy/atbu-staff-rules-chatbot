@@ -231,26 +231,18 @@ textarea:focus { border-color: var(--gown); }
 .go { margin-top: 3rem; }
 .go a { display: inline-block; text-decoration: none; line-height: 1.8rem; }
 
-/* The architecture: three bands, read from top to bottom; in a band the boxes are joined by arrows. The PNG files are made from the same lines (web/chart.py). */
-.chart { margin: 1.75rem 0 0; display: grid; gap: .9rem; }
-.chart .band { padding: 1.1rem 1.2rem 1.25rem; background: var(--page); border: 2px solid var(--tone); border-radius: 12px; }
-.chart .ready { --tone: #0d7068; }
-.chart .live { --tone: var(--gown); }
-.chart .trained { --tone: #b5179e; }
-.chart h3 { width: fit-content; margin: 0 0 .9rem; padding: .15rem .8rem; color: #fff; background: var(--tone); border-radius: 6px; }
-.chart ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
-.chart li { position: relative; display: flex; flex-direction: column; padding: .7rem .85rem .75rem; line-height: 1.35; background: var(--lilac); border-top: 5px solid var(--tone); border-radius: 4px 4px 8px 8px; }
-.chart li strong { font-size: 1.125rem; }
-.chart li span, .chart em, .chart .out p, .chart .else { font-size: 1rem; }
-.chart em { margin-top: auto; padding-top: .45rem; font-style: normal; font-weight: 700; color: var(--tone); }
-.chart .live li:nth-child(3) { border-top-color: var(--hood); }      /* red: an outside service */
-.chart .live li:nth-child(3) em { color: var(--hood); }
-.chart .ready li:not(:last-child)::after, .chart .live li:not(:last-child)::after { content: ""; position: absolute; left: 50%; top: calc(100% + .35rem); width: 1.5rem; height: .9rem; translate: -50% 0; background: var(--bronze); clip-path: polygon(35% 0, 65% 0, 65% 45%, 100% 45%, 50% 100%, 0 45%, 35% 45%); }
-.chart .trained ol { gap: .7rem; }
-.chart .out { display: grid; gap: .6rem; margin-top: 1rem; }
-.chart .out p { max-width: none; padding: .7rem .9rem; line-height: 1.35; color: var(--ink); background: var(--gold); border-radius: 8px; }
-.chart .out strong { display: block; }
-.chart .else { max-width: none; margin-top: .8rem; }
+/* The architecture: an academic figure on white, drawn by web/chart.py; the tall drawing where the wide one would be too small to read */
+.chart { margin: 1.75rem 0 0; }
+.chart text { font-family: var(--ours); }
+figure.chart { padding: 1rem; background: var(--page); border: 1px solid var(--line); border-radius: 6px; }
+figure.chart svg { display: block; width: 100%; height: auto; }
+figure.chart .phone { max-width: 30rem; margin-inline: auto; }
+figure.chart .computer { display: none; }
+.chart figcaption { max-width: 75ch; margin: 1rem auto 0; font-size: 1rem; line-height: 1.45; }
+.in-words { margin-top: 1.25rem; }
+.in-words summary { width: fit-content; min-height: 2.75rem; padding: .55rem 0; font-weight: 700; color: var(--gown); cursor: pointer; }
+.in-words ol { max-width: 68ch; padding-left: 1.4rem; list-style: decimal; }
+.in-words li + li { margin-top: .6rem; }
 .get-chart { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
 .get-chart a { min-height: 3rem; padding: .6rem 1.2rem; line-height: 1.8rem; font-weight: 700; color: #fff; text-decoration: none; background: var(--hood); border-radius: 8px; }
 .get-chart a:hover { background: #a00c24; }
@@ -259,7 +251,7 @@ textarea:focus { border-color: var(--gown); }
 .tools div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem; }
 .tools dt { flex: 0 0 100%; font-weight: 700; }
 @media (min-width: 40rem) { .tools dt { flex-basis: 11rem; } }
-.tools dd, .chart li, .chart h3, .get-chart a { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.tools dd, .get-chart a { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .tools dd { margin: 0; padding: .15rem .7rem; font-size: 1rem; color: var(--gown); background: var(--mist); border-radius: 5px; }
 
 footer { color: #fff; background: var(--night); border-top: 7px solid; border-image: var(--cord) 7; }
@@ -294,7 +286,7 @@ footer :focus-visible { outline-color: var(--gold); box-shadow: none; }
   .turn { margin-bottom: 5rem; }
   .rules { margin-top: 3rem; }
   .said { border-color: var(--line); }
-  .chart .band { padding: .8rem .7rem .9rem; }
+  figure.chart { padding: 0; border: 0; }
 }
 @media (min-width: 40rem) { .views { height: 11rem; } }
 @media (min-width: 52rem) {
@@ -307,11 +299,6 @@ footer :focus-visible { outline-color: var(--gold); box-shadow: none; }
   .steps li::before { left: 1rem; right: -1rem; top: 1.15rem; bottom: auto; width: auto; height: 7px; background: var(--cord); }
   .steps li:nth-child(3)::before { right: 0; }
   .braid { max-width: 52rem; }
-  .chart .ready ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .chart .live ol { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .chart .trained ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem; }
-  .chart .ready li:not(:last-child)::after, .chart .live li:not(:last-child)::after { left: calc(100% + .8rem); top: 50%; translate: -50% -50%; rotate: -90deg; }
-  .chart .out { grid-template-columns: 3fr 2fr; }
 }
 @media (min-width: 72rem) {
   /* The red hood lies over the right shoulder, edged with gold. */
@@ -326,7 +313,9 @@ footer :focus-visible { outline-color: var(--gold); box-shadow: none; }
   .crest { width: 6rem; height: 6rem; }
 }
 @media (min-width: 72rem) {
-  .chart { width: min(68rem, 100vw - 5rem); margin-left: 50%; translate: -50% 0; }
+  figure.chart { width: min(76rem, 100vw - 5rem); margin-left: 50%; translate: -50% 0; }
+  figure.chart .computer { display: block; }
+  figure.chart .phone { display: none; }
   .leaves img { opacity: .62; }
   .leaves img:nth-child(odd) { left: auto; right: calc(50% + var(--half) + var(--x)); }
   .leaves img:nth-child(even) { right: auto; left: calc(50% + var(--half) + var(--x)); }

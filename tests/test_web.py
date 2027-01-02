@@ -121,7 +121,7 @@ def test_the_page_says_what_it_must_and_loads_nothing_from_elsewhere():
     before = html[:html.index('id="send"')] + html[html.index('id="care"'):html.index('id="fresh"')]
     assert "Leave out names and private details" in before       # what else is said about DeepSeek is the owner's decision (docs/PLAN.md, 2027-01-02)
     chart = about[about.index('<figure class="chart"'):].split("</figure>")[0]
-    assert "DeepSeek, outside service" in chart and "LangGraph" in chart and "Qwen3.5-2B" in chart
+    assert all(chart.count(w) >= 2 for w in ("DeepSeek", "outside service", "LangGraph", "LoRA on Qwen3.5-2B", "Fine-tuning", "RAG"))       # in the wide drawing and the tall one
     for made in ("architecture-computer.png", "architecture-phone.png"):
         assert f"/static/{made}" in about and client.get(f"/static/{made}").content.startswith(b"\x89PNG")
     for doc, book in BOOK.items():

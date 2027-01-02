@@ -75,9 +75,13 @@ Rules for its words:
 
 ## The architecture chart
 
-A figure in the page itself, so that its words can be read on any screen and by a screen reader: three bands from top to bottom (prepared once, for every question, the models we fine-tuned), arrows inside the first two. Red marks the one
-outside service, gold what the visitor sees. `web/chart.py` photographs that same figure with Chrome into `architecture-computer.png` (2,400 pixels wide) and `architecture-phone.png` (1,120 wide); they hold no ATBU text and are in git.
-Run it after every change. The tools below it are only those really in use; take one out when it is no longer used.
+An academic flow chart (owner, 2027-01-02), drawn by `web/chart.py` in two shapes, wide and tall; the page shows the one that can be read. Three parts, as papers on such systems draw them: (a) the knowledge base and (b) the fine-tuning,
+prepared once, and (c) the RAG steps for every question. The signs are the usual ones: box for a process, diamond for a decision, cylinder for stored data. F1, F2 and F3 tie each fine-tuned model to the places where it works. Red marks the one
+outside service. Below it stand a caption, the figure in words (for screen readers and for everyone) and the skills and keywords.
+Change it in `web/chart.py` only and run that: it writes the drawing into `about.html` and makes `architecture-computer.png` and `architecture-phone.png`. They hold no ATBU text and are in git.
+Every box must be true of the system in use: the counts are those of `src/search.py` (1,533 rules), `runs/search-2-final` (2,881 questions) and `runs/reader9-2B-3408-epochs1` (3,186 examples). Only skills and tools really used may stand in the list.
+One thing is simplified: the second search does not go through the re-ranker.
+Models for the layout: the RAG survey (arXiv 2312.10997), Modular RAG (arXiv 2407.21059) and RAFT (arXiv 2403.10131).
 
 ## The scattered pages
 
