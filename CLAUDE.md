@@ -126,7 +126,8 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - The number examples: `src/judge_numbers.py make|mark|page` (two AI judges, then 30 for the owner), `src/number_sets.py make|judge|join`, `src/prepare_run.py numbers 2B <seed>`, `run_alone_on_colab.sh train numbers-2B-<seed>`.
   The 40 questions: `src/number_answers.py prepare|sheet|mark` around the notebook `answer`. Never show a reader the key in `.tmp/`.
 - Sums done by code: `src/sum_examples.py aside|check|sheets|mark`, files in `data/processed/train_sums/`. `questions.jsonl` there is a test (40 questions, judged, frozen): never train or tune on it, never edit it. No sum example may rest on a rule in `aside.json`.
-  `src/mark_sums.py` puts the sums of the judged examples between braces without changing their words: `marked.jsonl` is ready, `unmarked.jsonl` needs a writer.
+  `src/mark_sums.py` (with `src/find_sums.py`) puts the sums of the judged and the older examples between braces and marks comparisons: `marked.jsonl` and `older_marked.jsonl` are ready to be judged, the `unmarked` files need a writer.
+- Two test runs at the same time need their own `--basetemp=.tmp/<name>`, or they break each other.
 - `src/judge_training.py` has two AI judges check the examples for the new documents; `src/build_training.py` leaves out what they have not passed.
 - `src/tune_search.py make <run>`, `run_alone_on_colab.sh tune_search <run>`, `src/tune_search.py score <run>` train and score the search model in 5 parts;
   `finish <run> <training> <new run>` and the notebook `finish_search` train the chosen setting on everything. Rules kept out for a locked test, and their close
