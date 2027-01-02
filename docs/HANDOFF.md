@@ -35,7 +35,7 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-1. **How Reader is kept from doing sums** (see "First thing to do"). **Done on 2027-01-02:** the owner read the 30 examples with sums and marked all right.
+1. **May the "yes" or "no" be left out when the question holds a figure?** (see "First thing to do"). **Done on 2027-01-02:** the owner read the 30 examples with sums and marked all right.
 2. Reading the 30 examples (`data/processed/train_numbers/thirty.html`) is **no longer urgent**: the run that used them is not kept. It is needed again only if the examples are used in another run.
 
 On 2027-01-02 the owner said to go on with all steps: the AI judges, the training, and a report and a commit after each stage. Pushing to GitHub still needs the owner's order.
@@ -66,10 +66,11 @@ State on 2027-01-01: stages 7 and 8 are finished and pushed, except that Reader 
 - For the training notebook (steps 4 and 5), a thought not tested: cut the text into tokens at the "=" and the closing brace, as happens when Reader stops for a sum. Otherwise a token such as "}," may join what code writes and what Reader writes. The result and the closing brace are the part that is shown and not learned.
 - Helpers, not in git and not needed: `.tmp/step3/` (`cache.py` saves the rules and their relatives in 18 seconds, `look.py` lists the 101, `older.py` the flagged ones, `rules.py` and `full.py` show free rules).
 
-**First thing to do:** ask the owner how Reader is to be kept from doing sums. "Code does the sums" is finished and **not kept** (2027-01-02, `docs/PLAN.md`, last entry): 16 of 30 sums right, where 21 were needed and the best older run has 16. Do not train it again and do not train more seeds of it.
-1. The plan says: Reader gives the rule's limit, and a fixed line asks the staff member to work out the date or amount. Proposed way, not agreed and not built: no new training; code (`check` in `src/steps.py`) looks for a figure in the explanation that stands neither in the rules nor in the question, hides that explanation and shows the rule cards with the fixed line. It does not catch a wrong yes or no without a figure.
-2. Which older Reader goes on is not decided either: seed 3408 was right on 43 of the 65, seed 3407 on 36, and they differ by seed only. Seed 3409 was put off.
+**First thing to do:** ask the owner about the bare "yes" or "no". "Code does the sums" is finished and **not kept** (2027-01-02, `docs/PLAN.md`): 16 of 30 sums right where 21 were needed. Do not train it again. By the owner's choice the Reader to go on with is `runs/reader9-2B-3408-epochs1` ("Older B"), without new training.
+1. **Done:** an explanation with a worked-out figure is hidden and the cards are shown with a fixed line (`worked_out()` in `src/sums.py`, `check()` in `src/steps.py`). It helps a little: of the sum answers still shown 10 of 17 are right, against 16 of 30 without it.
+2. **Waits for the owner:** when the question holds a figure and the answer opens with "yes" or "no", leave that word out, keep the sentence with the rule's limit and add the fixed line. Of 18 such answers among the 65 only 10 were right.
 3. Both sets of number questions (40 and 40) have been used to choose. A new choice between models needs new questions.
+4. After that: make the compact version of this Reader, test it on the practice questions beside the full one, and connect it to the graph. Seed 3409 is still put off.
 
 Before starting: plug the laptop in, and close programs that are not needed. On 2026-12-31 Claude Code stopped the copying job because the laptop was low on memory, while the training itself went on. Started from an ordinary WSL window, the job does not depend on Claude Code.
 

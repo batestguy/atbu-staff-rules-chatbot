@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pytest
 
 from steps import check
-from sums import MONTHS, Unreadable, numbers_in, plain, settle, unknown, work_out, write_answer
+from sums import MONTHS, Unreadable, numbers_in, plain, settle, unknown, work_out, worked_out, write_answer
 
 RIGHT = {
     # a date plus or minus
@@ -133,6 +133,27 @@ def test_the_code_check_shows_the_result_and_hides_what_it_cannot_trust():
     got = check("Four weeks from 5 May is {5 May + 4 weeks = 15 May}." + source, [rule], ["I came on 5 May."])
     assert got["explanation"] == "" and "sum" in got["note"]
     assert check("You may stay four weeks." + source, [rule], ["I came on 5 May."])["note"] == ""
+
+
+GIVEN = ("A boat may stay for four (4) weeks. A master serves 3 yrs, then 2 years more, and retires at 60 years. The fee is N5,000.00 or one third of pay. Ask between 14 and 30 September. "
+         "I came on 5 May 2026 and there are 18 of us. In June 2022 I had 9 points.")
+
+
+@pytest.mark.parametrize("said, found", [
+    ("Four weeks from 5 May is 2 June.", ["2 june"]), ("You came on 5 May 2026 and may stay 4 weeks.", []), ("You came on May 5th.", []), ("That is June 2026.", ["june 2026"]), ("You had them in June 2022.", []),
+    ("That is in August.", ["august"]), ("You may ask from 14 September to 30 September.", []), ("The fee is N5,000, a third of pay.", []), ("You pay N90,000.", ["n90000"]), ("One quarter of pay.", ["1/4"]), ("Staff quarters, a quarter of them.", []),
+    ("A master serves three years.", []), ("He retires at 60.", []), ("He serves 5 years.", ["5 years"]), ("He serves 4 years.", ["4 years"]), ("You are 2 years short.", ["2 years short"]), ("You have 3 more years.", ["3 more years"]),
+    ("One of you may ask. It is given once.", []), ("The rules give two answers and two different deadlines.", []), ("See section 14.2(b), page 77.", []), ("You need 13 votes.", ["13"]), ("There are 18 of you.", [])])
+def test_a_figure_that_was_worked_out_is_found_and_a_given_one_is_not(said, found):
+    assert worked_out(said, GIVEN) == found
+
+
+def test_an_explanation_with_a_worked_out_date_is_not_shown():
+    rule = {"id": "s:1", "doc_id": "cos-senior-2017", "section": "1.A", "page_start": 3, "lead_in": "", "text": RULE}
+    source = "\n\nSource: Senior staff rules, section 1.A, page 3."
+    got = check("Four weeks from 5 May is 2 June." + source, [rule], ["I came on 5 May."])
+    assert got["explanation"] == "" and "work it out" in got["note"]
+    assert check("A boat may stay four weeks from 5 May." + source, [rule], ["I came on 5 May."]) == {"explanation": "A boat may stay four weeks from 5 May." + source, "note": ""}
 
 
 def test_numbers_in_a_text():

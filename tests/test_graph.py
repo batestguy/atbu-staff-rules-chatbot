@@ -114,7 +114,7 @@ def test_the_code_check():
     named = lambda body, r=RULES[0]: f"{body}\n\nSource: {name(r)}."
     look = lambda text: steps.check(text, RULES[:3], ["I have 2 bags"])
     assert look(named("It leaves at 31 past, with your two bags."))["note"] == ""
-    assert look(named("It leaves at 45 past."))["note"] == steps.WORKED_OUT + "45"
+    assert look(named("It leaves at 45 past.")) == {"explanation": "", "note": steps.HIDDEN_FIGURE}
     assert look(named("It leaves at 31 past.", RULES[9])) == {"explanation": "", "note": steps.HIDDEN}
     assert look("It leaves at 31 past.") == {"explanation": "", "note": steps.NOT_COVERED}
     assert look("Are you crew?")["explanation"] == "Are you crew?"

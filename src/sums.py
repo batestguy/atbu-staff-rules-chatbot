@@ -320,6 +320,36 @@ def unknown(text, known):
     return out
 
 
+
+COUNTED = r"\btwo (?:different |other |separate )?(?=(?:answers|cases|conditions|deadlines|documents|examples|kinds|options|parts|periods|rules|sections|steps|universities|ways)\b)"
+LENGTHS = "hour|day|week|month|year"
+REFERENCE = r"\b(?:section|sections|page|pages|paragraph|schedule|appendix|table|form|contiss|conuass|level)\s+[\w.()/]*\d[\w.()/]*"
+
+
+def worked_out(text, given):
+    """The figures in an explanation that stand neither in the rules nor in the question: Reader worked them out, or made them up. Dates, periods and shares are
+    looked for whole: "3 August" is not given because a 3 and an August stand somewhere. Not counted: the word "one", "may", "two examples" and the like, and numbers of sections.
+    What it cannot see: a figure that happens to stand in a rule too, and a wrong yes or no without a figure."""
+    spoken = lambda t: re.sub(r"\b(\d+) ?(?:-|\+)? ?(?:yrs?|year)\b\.?", r"\1 years", plain(t))
+    left, known, out = re.sub(REFERENCE, " ", spoken(re.sub(COUNTED, " ", text, flags=re.I))), spoken(given), []
+    has = lambda pattern: re.search(pattern, known) is not None
+    def take(pattern, there):
+        nonlocal left
+        out.extend(m[0].strip() for m in re.finditer(pattern, left) if not there(m))
+        left = re.sub(pattern, " ", left)
+    months = "|".join(MONTHS).lower()
+    day = lambda m: has(rf"(?<!\d){m[1]} {m[2]}\b") if m[1] else m[2] == "may" or has(rf"\b{m[2]}\b")
+    take(rf"\b(?:(\d{{1,2}}) )?({months})(?:,? (\d{{4}}))?\b", lambda m: day(m) and (not m[3] or has(rf"\b{m[2]}\b[^.;?!\d]{{0,25}}{m[3]}(?!\d)")))
+    take(rf"(?<![\d.])\d+ (?:{LENGTHS})s? (?:short|left|late|early|over|overdue|remain\w*|to go|too \w+)\b|(?<![\d.])\d+ more (?:{LENGTHS})s?\b", lambda m: has(rf"(?<![\d.]){m[0]}\b"))
+    share = {"1/2": "50%", "50%": "1/2", "1/4": "25%", "25%": "1/4"}
+    take(r"(?<![\d/])\d+/\d+(?![\d/])", lambda m: has(rf"(?<![\d/.]){re.escape(m[0])}") or m[0] in share and has(share[m[0]]) or follows(m[0], known))
+    number = lambda n: has(rf"(?<![\d.]){re.escape(n)}(?!\d|\.\d)")
+    take(rf"(?<![\d.])(\d+(?:\.\d+)?)[ -](?:further |full |whole |working |consecutive |calendar )?({LENGTHS})s?\b",
+         lambda m: number(m[1]) and (has(rf"(?<![\d.]){re.escape(m[1])}\b(?!\.\d)[^.;?!]{{0,60}}?\b{m[2]}s?\b") or has(rf"\b{m[2]}s?\b[^.;?!]{{0,40}}?(?<![\d.]){re.escape(m[1])}\b")))
+    take(r"(?<![\d.])n?(\d+(?:\.\d+)?)%?", lambda m: m[1] == "1" or number(m[1]))
+    return list(dict.fromkeys(out))
+
+
 # ---- In Reader's answer
 def worked(text, known):
     if missing := unknown(text, known):
