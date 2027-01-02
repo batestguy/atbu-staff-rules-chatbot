@@ -35,7 +35,7 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-1. **Read the 30 examples with sums** (`data/processed/train_sums/thirty.html`, on the laptop only; "Save my checks" gives `thirty_checks.json`). They are drawn at random from the 224 that two AI judges passed. The owner said yes to the plan "code does the sums" on 2027-01-02, and to making the new examples by program. Steps 1 and 2 are done. Training (step 5) is part of that plan.
+1. Nothing for step 5. **Done on 2027-01-02:** the owner read the 30 examples with sums and marked all right.
 2. Reading the 30 examples (`data/processed/train_numbers/thirty.html`) is **no longer urgent**: the run that used them is not kept. It is needed again only if the examples are used in another run.
 
 On 2027-01-02 the owner said to go on with all steps: the AI judges, the training, and a report and a commit after each stage. Pushing to GitHub still needs the owner's order.
@@ -66,7 +66,7 @@ State on 2027-01-01: stages 7 and 8 are finished and pushed, except that Reader 
 - For the training notebook (steps 4 and 5), a thought not tested: cut the text into tokens at the "=" and the closing brace, as happens when Reader stops for a sum. Otherwise a token such as "}," may join what code writes and what Reader writes. The result and the closing brace are the part that is shown and not learned.
 - Helpers, not in git and not needed: `.tmp/step3/` (`cache.py` saves the rules and their relatives in 18 seconds, `look.py` lists the 101, `older.py` the flagged ones, `rules.py` and `full.py` show free rules).
 
-**First thing to do:** ask whether the owner has read the 30; mend what they found, then run `src/sum_sets.py join` again. The join itself is done (2027-01-02): `data/processed/train_search_sums/`, 3,596 examples, 195 of them with a sum. Then step 4, the rehearsal on Colab with invented rules: the training notebook must leave the results between the braces out of what is learned, stop at "=" when Reader writes, let `src/sums.py` add the result, and go on; 20 of 20 must work. Nothing is trained on the new set before that. Read the last entries of `docs/PLAN.md` (2027-01-02) before starting. Step 1, the calculator (`src/sums.py`), and step 2, the new test (`data/processed/train_sums/questions.jsonl`, 40 questions on 28 rules set aside, all passed by two AI judges), are done.
+**First thing to do:** step 5 of "code does the sums", the one real run: `src/prepare_run.py sums 2B 3407`, then in WSL `notebooks/run_alone_on_colab.sh train sums-2B-3407` (the run before it trained for 72 minutes; allow more for answering). If `runs/sums-2B-3407/` is there, it was started: the same line goes on. Steps 1 to 4 are done: the rehearsal passed and the owner has read the 30. Then step 6, the blind reading; the notebook `answer` must first learn to stop at "=" (`with_sums` in `train.ipynb`). The limits for keeping the run are in `docs/PLAN.md` (2027-01-02, "It is kept if"). Watch the final yes or no: in the rehearsal it was wrong in 3 of 20 with new numbers although every sum was right.
 
 Before starting: plug the laptop in, and close programs that are not needed. On 2026-12-31 Claude Code stopped the copying job because the laptop was low on memory, while the training itself went on. Started from an ordinary WSL window, the job does not depend on Claude Code.
 

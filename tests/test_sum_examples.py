@@ -26,3 +26,42 @@ def test_a_spoiled_copy_is_on_the_other_sheet():
     for _, key in out.values():
         real, spoiled = {k["question"] for k in key.values() if "question" in k}, {k["of"] for k in key.values() if "of" in k}
         assert len(spoiled) == 5 and len(real) == 8 and not real & spoiled
+
+
+def test_a_sentence_is_added_only_to_the_answer_it_was_written_for():
+    import pytest
+    from sum_examples import mend
+    rows = [{"questions": ["May I keep a boat?"], "answers": ["Yes, for {2 + 2 = 4} weeks."]}, {"questions": ["And a kite?"], "answers": ["No."]}]
+    new = {"May I keep a boat?": {"was": "Yes, for {2 + 2 = 4} weeks.", "add": "Ask the Harbour Officer."}}
+    assert [r["answers"] for r in mend(rows, new)] == [["Yes, for {2 + 2 = 4} weeks. Ask the Harbour Officer."], ["No."]] and rows[0]["answers"] == ["Yes, for {2 + 2 = 4} weeks."]
+    with pytest.raises(ValueError):
+        mend([{**rows[0], "answers": ["Yes."]}], new)
+
+
+def test_a_mended_answer_counts_only_once_it_is_passed_in_its_new_words(tmp_path, monkeypatch):
+    import json
+    import sum_examples as s
+    (tmp_path / "judge").mkdir()
+    put = lambda name, what: (tmp_path / name).write_text(json.dumps(what), encoding="utf-8")
+    for f in s.EXAMPLES:
+        (tmp_path / f"{f}.jsonl").write_text("", encoding="utf-8")
+    (tmp_path / "marked.jsonl").write_text(json.dumps({"questions": ["A?"], "answers": ["Yes."]}) + "\n", encoding="utf-8")
+    put("judge/examples_report.json", {"rejected": {}})
+    monkeypatch.setattr(s, "FOLDER", tmp_path)
+    assert len(s.passed()) == 1
+    put("mended.json", {"A?": {"was": "Yes.", "add": "But ask."}})
+    assert s.passed() == []
+    put("judge/mended_report.json", {"passed": {"A?": ["Yes. But do not."]}})
+    assert s.passed() == []
+    put("judge/mended_report.json", {"passed": {"A?": ["Yes. But ask."]}})
+    assert [r["answers"] for _, r in s.passed()] == [["Yes. But ask."]]
+
+
+def test_the_sheet_for_mended_answers_hides_them_among_others():
+    from sum_examples import among_passed
+    row = lambda q, rule: {"questions": [q], "answers": ["x"], "clauses": [rule]}
+    others = [row(f"q{n}", f"r{n}") for n in range(60)]
+    planted = [{"of": f"q{n}", "what": "limit", "example": row(f"q{n}", f"r{n}")} for n in range(30)]
+    some, spoiled = among_passed([row("mine", "r0")], planted, others)
+    asked = [r["questions"][0] for r in some] + [p["of"] for p in spoiled]
+    assert len(some) == 21 and len(spoiled) == 20 and len(set(asked)) == 41 and "q0" not in asked

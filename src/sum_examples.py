@@ -6,10 +6,13 @@
     .venv\\Scripts\\python.exe src\\sum_examples.py mark questions   after they have written judge/questions_<sheet>_<judge>.json
     the same three with "examples"                                    what Reader is to learn from: the files in EXAMPLES, with planted_examples.jsonl
     .venv\\Scripts\\python.exe src\\sum_examples.py page examples    30 passed examples at random, for the owner to read
+    sheets and mark with "mended"                                     the answers in mended.json alone, hidden among passed examples and spoiled copies
 
 Works in data/processed/train_sums/. One record per line as for src/number_examples.py. "sort" is sum or none, and "sums" holds the sums of the
 answer, in order, as Reader would have to write them: they are done by the calculator and every result must stand in the answer.
 No example with a sum may rest on a rule set aside, nor on a close relative of one.
+mended.json holds sentences added after the judging: {question: {"was": the judged answer, "add": the sentence}}. The files themselves stay as they were made,
+so that a rerun gives the same; a mended answer may be used only when two judges have passed it in its new wording.
 """
 import json
 import random
@@ -29,7 +32,7 @@ from tune_search import groups, relatives
 
 FOLDER = OLDER.parent / "train_sums"
 SEED, FAMILIES, WANTED = 20270103, 25, {"sum": 30, "none": 10}
-SHEETS, FILLED = {"questions": "12", "examples": "123"}, {"questions": 20, "examples": 0}        # examples passed before that are added to each sheet, so that spoiled copies are not half of it
+SHEETS, FILLED = {"questions": "12", "examples": "123", "mended": "1"}, {"questions": 20, "examples": 0}        # examples passed before that are added to each sheet, so that spoiled copies are not half of it
 EXAMPLES, READ = ("marked", "older_marked", "new_sums", "new_none"), 30
 key_at = lambda name, s: ROOT / ".tmp" / f"sum_judge_key_{name}_{s}.json"
 
@@ -39,8 +42,36 @@ def draw(rules, pairs, seed=SEED, n=FAMILIES):
     return sorted(i for family in random.Random(seed).sample(sorted(map(sorted, groups(sorted(rules), pairs))), n) for i in family)
 
 
+def mend(records, mended):
+    """The records with the added sentences. An answer that is no longer the one that was mended stops everything."""
+    out = []
+    for r in records:
+        if m := mended.get(r["questions"][0]):
+            if r["answers"] != [m["was"]]:
+                raise ValueError(f"mended.json was written for another answer: {r['questions'][0]}")
+            r = {**r, "answers": [f"{m['was']} {m['add']}"]}
+        out.append(r)
+    return out
+
+
+def mended():
+    return read(FOLDER / "mended.json", {})
+
+
 def records_of(name):
-    return [r for f in (EXAMPLES if name == "examples" else (name,)) for r in lines(FOLDER / f"{f}.jsonl")]
+    if name == "mended":
+        return [r for r in records_of("examples") if r["questions"][0] in mended()]
+    if name in EXAMPLES:
+        return mend(lines(FOLDER / f"{name}.jsonl"), mended())
+    return [r for f in EXAMPLES for r in records_of(f)] if name == "examples" else lines(FOLDER / f"{name}.jsonl")
+
+
+def among_passed(records, planted, others, n=20, seed=SEED):
+    """(records and n passed examples, n spoiled copies) for one sheet: no rule of the records, and no question twice."""
+    rng, mine = random.Random(seed), {i for r in records for i in r["clauses"]}
+    spoiled = rng.sample([p for p in planted if not mine & set(p["example"]["clauses"])], n)
+    gone = {q for p in spoiled for q in (p["of"], p["example"]["questions"][0])}
+    return records + rng.sample([r for r in others if not mine & set(r["clauses"]) and r["questions"][0] not in gone], n), spoiled
 
 
 def given(record, clauses):
@@ -75,15 +106,22 @@ def deal(records, planted, fill, names, seed=SEED):
 
 
 def make_sheets(name):
-    folder, names, records, planted = FOLDER / "judge", SHEETS[name], records_of(name), lines(FOLDER / f"planted_{name}.jsonl")
+    folder, names, records, planted = FOLDER / "judge", SHEETS[name], records_of(name), lines(FOLDER / f"planted_{'examples' if name == 'mended' else name}.jsonl")
     if list(folder.glob(f"{name}_?_[ab].json")):
         sys.exit("Judging has begun already. Nothing changed.")
+    if name == "mended":
+        mixed, spoiled = among_passed(records, planted, [r for _, r in passed()])
+        return put_sheets(name, {"1": [bare(r) for r in mixed]}, {"1": [{**p, "example": bare(p["example"])} for p in spoiled]})
     if {p["of"] for p in planted} - {r["questions"][0] for r in records} or len({p["of"] for p in planted}) < len(planted):
         sys.exit("A spoiled copy has no original or two.")
-    folder.mkdir(exist_ok=True)
     fill = random.Random(SEED).sample([r for f in TRAIN for r in kept(f)], FILLED[name] * len(names))
-    dealt = deal([bare(r) for r in records], [{**p, "example": bare(p["example"])} for p in planted], [bare(r) for r in fill], names)
-    for s, (sheet, key) in sheets(*dealt, material()[0]).items():
+    put_sheets(name, *deal([bare(r) for r in records], [{**p, "example": bare(p["example"])} for p in planted], [bare(r) for r in fill], names))
+
+
+def put_sheets(name, examples, planted):
+    folder = FOLDER / "judge"
+    folder.mkdir(exist_ok=True)
+    for s, (sheet, key) in sheets(examples, planted, material()[0]).items():
         (folder / f"{name}_{s}.txt").write_text(sheet, encoding="utf-8", newline="\n")
         write(key_at(name, s), key)
         print(f"{name}_{s}.txt: {len(key)} items, {sum('planted' in k for k in key.values())} of them planted, {len(sheet)} characters, {len(sheet.splitlines())} lines")
@@ -96,16 +134,19 @@ def mark(name):
         print(r)
     if not all(r["counted"] for r in report):
         sys.exit("A judge missed too much. Give that sheet to a new agent.")
-    write(FOLDER / "judge" / f"{name}_report.json", {"sheets": report, "rejected": {q: w for q, w in dropped.items() if q in mine}, "rejected though passed before": {q: w for q, w in dropped.items() if q not in mine}})
+    more = {"passed": {r["questions"][0]: r["answers"] for r in records_of(name) if r["questions"][0] not in dropped}} if name == "mended" else {}
+    write(FOLDER / "judge" / f"{name}_report.json", {**more, "sheets": report, "rejected": {q: w for q, w in dropped.items() if q in mine}, "rejected though passed before": {q: w for q, w in dropped.items() if q not in mine}})
     print(len([q for q in dropped if q in mine]), "of", len(mine), "rejected:")
     for q, why in dropped.items():
         print(" -" if q in mine else " (passed before)", q, why)
 
 
 def passed():
-    """The examples with sums that both judges passed: (file, record). judge/examples_out.json holds those taken out later, with the reason."""
+    """The examples with sums that both judges passed: (file, record). judge/examples_out.json holds those taken out later, with the reason.
+    A mended one counts only if it was passed in the words it has now."""
     out = {**read(FOLDER / "judge" / "examples_report.json", None)["rejected"], **read(FOLDER / "judge" / "examples_out.json", {})}
-    return [(f, r) for f in EXAMPLES for r in lines(FOLDER / f"{f}.jsonl") if r["questions"][0] not in out]
+    new, again = mended(), read(FOLDER / "judge" / "mended_report.json", {}).get("passed", {})
+    return [(f, r) for f in EXAMPLES for r in records_of(f) if (q := r["questions"][0]) not in out and (q not in new or again.get(q) == r["answers"])]
 
 
 def page(records, clauses, title, name):

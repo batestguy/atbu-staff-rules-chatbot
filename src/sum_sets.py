@@ -113,7 +113,7 @@ def join():
             sys.exit(f"{name}.jsonl is not the file the run numbers-2B-3407 was given. Nothing written.")
     clauses, leave, good = every_clause(), those_to_leave(), passed()
     changed, added = [r for f, r in good if f not in ADDED], read(NEW / "new_rows.jsonl")
-    if [r["questions"] for r in added] != [r["questions"] for f, r in good if f in ADDED]:
+    if [(r["questions"], r["answers"]) for r in added] != [(r["questions"], [with_source(a, [clauses[i] for i in r["clauses"]]) for a in r["answers"]]) for f, r in good if f in ADDED]:
         sys.exit("The new examples have changed since make. Run it again.")
     before = read(OLD / "reader_train.jsonl")
     rows, seen, missing = swap(before, changed, [r for some in leave.values() for r in some], clauses)

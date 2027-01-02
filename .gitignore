@@ -51,3 +51,4 @@ question_checks*.json
 
 # The owner's marks on the training examples
 example_checks*.json
+thirty_checks*.json
