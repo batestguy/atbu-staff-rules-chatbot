@@ -1,6 +1,7 @@
 """The online steps in LangGraph: search, DeepSeek as manager, source cards, Reader, code check. docs/PLAN.md, "The design".
 
     .venv\\Scripts\\python.exe src\\graph.py "How many days of casual leave do I get?"      sends the question and the rules found to DeepSeek
+                                                                                          (--cards: without Reader, the rules alone)
 
 If DeepSeek is slow, down or makes no sense, the rules are those of the fixed steps (src/steps.py), already in hand by then.
 Nothing is stored: there is no checkpointer, so the state goes when the answer is given, and tracing to LangSmith is switched off here.
@@ -24,6 +25,7 @@ WHICH = "Are you senior or junior staff? The rules differ."
 
 class State(TypedDict, total=False):
     turns: list         # what the user has said in this chat
+    said: list          # what the assistant answered to each of these but the last, as it was shown; may be left out
     until: float
     manager: Any
     found: list         # the rules of the first search, best first: what the fixed steps would show
@@ -42,7 +44,7 @@ class State(TypedDict, total=False):
 
 
 def build(search, search_again, reader=None, new_manager=Manager, seconds=SECONDS, clock=time.monotonic):
-    """search(turns) and search_again(text) give rules, best first. reader(rules, turns) gives text, or leave it out to show the rules alone."""
+    """search(turns) and search_again(text) give rules, best first. reader(rules, turns, said) gives text (src/reader.py), or leave it out to show the rules alone."""
 
     def first_search(state):
         until = clock() + seconds
@@ -78,7 +80,7 @@ def build(search, search_again, reader=None, new_manager=Manager, seconds=SECOND
         return {"rules": rules, "cards": [card(r) for r in rules]}
 
     def explain(state):
-        return {"written": reader(state["rules"], state["turns"]) if reader and not state["ask"] else ""}
+        return {"written": reader(state["rules"], state["turns"], state.get("said") or ()) if reader and not state["ask"] else ""}
 
     def look_over(state):
         return check(state["written"], state["rules"], state["turns"])
@@ -103,17 +105,29 @@ def our_search():
     return (lambda turns: pick(s.ranked(query(turns)))), (lambda text: pick(s.ranked(text, second=False)))
 
 
+def printed(got):
+    print("\n" + "\n".join(w for w in (got["ask"], got["explanation"], got["note"]) if w) + "\n")
+    for c in got["cards"]:
+        print("-", c["name"], "|", " ".join(c["text"].split())[:110])
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    app = build(*our_search())
-    began = time.monotonic()
-    got = app.invoke({"turns": sys.argv[1:]})
-    print(f"{time.monotonic() - began:.1f} s, rules chosen by: {got['by']}" + (f" ({got['trouble']})" if got["trouble"] else "") + (f", searched again for {got['asked']}" if got["asked"] else ""))
-    print(got["ask"] or got["note"])
-    for c in got["cards"]:
-        print("-", c["name"], "|", " ".join(c["text"].split())[:110])
+    from reader import Reader
+    turns = [a for a in sys.argv[1:] if a != "--cards"]
+    reader = None if "--cards" in sys.argv else Reader()
+    app = build(*our_search(), reader)
+    got, began = {}, time.monotonic()
+    for step in app.stream({"turns": turns}, stream_mode="updates"):       # the cards are there long before the explanation
+        for label, new in step.items():
+            got |= new or {}
+            print(f"{time.monotonic() - began:5.1f} s  {label}" + (f": {got['by']}" + (f" ({got['trouble']})" if got["trouble"] else "") if label == "manage" else ""))
+    if reader:
+        print("Reader:", reader.trouble or reader.last)
+        reader.close()
+    printed(got)
 
 
 if __name__ == "__main__":

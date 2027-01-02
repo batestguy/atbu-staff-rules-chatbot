@@ -98,14 +98,14 @@ def test_a_slow_reply_is_cut_off(monkeypatch):
 
 
 def test_senior_or_junior_is_asked_in_our_words_and_the_cards_are_still_shown():
-    got, _ = run({"rules": [2], "ask_group": True}, reader=lambda rules, turns: pytest.fail("nothing to explain yet"))
+    got, _ = run({"rules": [2], "ask_group": True}, reader=lambda *_: pytest.fail("nothing to explain yet"))
     assert got["ask"] == WHICH and len(got["cards"]) == 8
 
 
 def test_reader_gets_the_users_own_words_and_the_rules_that_are_shown():
     seen = []
     got, _ = run({"search": ["sailing times"]}, {"rules": [4]}, turns=["Hello", "When does boat 4 leave?"],
-                 reader=lambda rules, turns: seen.append((rules, turns)) or f"At 34 minutes past.\n\nSource: {name(RULES[3])}.")
+                 reader=lambda rules, turns, said: seen.append((rules, turns)) or f"At 34 minutes past.\n\nSource: {name(RULES[3])}.")
     assert seen[0][1] == ["Hello", "When does boat 4 leave?"] and seen[0][0] == got["rules"]
     assert got["explanation"].startswith("At 34") and got["note"] == ""
 

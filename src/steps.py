@@ -86,7 +86,8 @@ def topped_up(picked, found, n=SHOWN):
     return list(dict.fromkeys([*picked, *found]))[:n]
 
 
-def answer(turns, search, reader=None):
-    """turns: what the user has said in this chat, oldest first. search(turns) gives rules, best first. reader(rules, turns) gives text."""
+def answer(turns, search, reader=None, said=()):
+    """turns: what the user has said in this chat, oldest first; said: what the assistant answered to each but the last, as it was shown.
+    search(turns) gives rules, best first. reader(rules, turns, said) gives text (src/reader.py)."""
     rules = search(turns)[:SHOWN]
-    return {"rules": rules, "cards": [card(r) for r in rules], **check(reader and reader(rules, turns), rules, turns), "ask": "", "by": "fixed steps"}
+    return {"rules": rules, "cards": [card(r) for r in rules], **check(reader and reader(rules, turns, said), rules, turns), "ask": "", "by": "fixed steps"}
