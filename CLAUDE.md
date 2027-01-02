@@ -7,7 +7,7 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 9 (retraining Reader; first run `reader9-2B-3407` finished on 2027-01-01; two seeds with one pass done, the third put off; the plan for the missing numbers is written and its 309 examples and 40 test questions are drafted, not yet judged; **no training until the owner says so**). Stage 8 passed its gate: DeepSeek as manager shows every needed rule for 961 of 1,000 practice questions, the fixed steps for 932.** The trained search, a small re-ranker picked by the owner for the phone, and everyday phrasings (word search only) are in use:
+**Current stage: 9 (retraining Reader; first run `reader9-2B-3407` finished on 2027-01-01; two seeds with one pass done, the third put off; two AI judges passed 306 number examples and the 40 test questions; the run with them, `numbers-2B-3407`, was started on 2027-01-02 on the owner's word). Stage 8 passed its gate: DeepSeek as manager shows every needed rule for 961 of 1,000 practice questions, the fixed steps for 932.** The trained search, a small re-ranker picked by the owner for the phone, and everyday phrasings (word search only) are in use:
 every needed rule in the first 5 for 88.5% and first 8 for 92.4% of 2,881 practice questions (untrained 69.3% and 76.2%; gate 95%, not met). Stages 1 to 6 are done but for the phone trial and the untrained 2B with real search. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
 (`eval/test_lock.json`, `eval/test_lock_2.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
@@ -122,6 +122,8 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
   `src/prepare_run.py reader9 2B <seed>` and `run_alone_on_colab.sh train reader9-2B-<seed>`. The run also saves the untrained model's answers.
 - New examples for dates, sums, tables and two-part answers: `src/number_examples.py free|check|page`, files in `data/processed/train_numbers/` (never in `train_draft/`, or the next rebuild moves the practice set). They must rest on no rule that a locked test or a practice question needs.
   `questions.jsonl` there holds the 40 number questions, a test: never train on it, nor tune on it. They rest only on rules Reader was never trained on.
+- The number examples: `src/judge_numbers.py make|mark|page` (two AI judges, then 30 for the owner), `src/number_sets.py make|judge|join`, `src/prepare_run.py numbers 2B <seed>`, `run_alone_on_colab.sh train numbers-2B-<seed>`.
+  The 40 questions: `src/number_answers.py prepare|sheet|mark` around the notebook `answer`. Never show a reader the key in `.tmp/`.
 - `src/judge_training.py` has two AI judges check the examples for the new documents; `src/build_training.py` leaves out what they have not passed.
 - `src/tune_search.py make <run>`, `run_alone_on_colab.sh tune_search <run>`, `src/tune_search.py score <run>` train and score the search model in 5 parts;
   `finish <run> <training> <new run>` and the notebook `finish_search` train the chosen setting on everything. Rules kept out for a locked test, and their close

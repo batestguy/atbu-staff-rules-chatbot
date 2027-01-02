@@ -6,7 +6,7 @@
     .venv\\Scripts\\python.exe src\\number_answers.py mark numbers-answers-1       after the readers have written runs/<run>/reader_a.json and reader_b.json
 
 A reader's verdict for each answer: right, incomplete or wrong. An answer counts as right only if both readers say so (docs/PLAN.md, 2027-01-02).
-Spoiled answers are mixed in, as for the judges of the examples: planted.json in the run's folder, {question: a wrong answer}. Under 95% of them
+Spoiled answers are mixed in, as for the judges of the examples: planted_answers.json beside the training set, {question: a wrong answer}. Under 95% of them
 caught and that reader does not count.
 """
 import json
@@ -97,7 +97,7 @@ def main(step, run, *models):
             rules[q] = with_rules([clauses[i] for i in r["needed"]], "").split("\n\nQUESTION")[0].removeprefix("RULES\n\n"), split(r["answers"][-1])[0]
             place[with_rules([clauses[i] for i in r["rules"]], r["questions"][0]) if len(r["questions"]) == 1 else q] = q
         answers = {m: {place[r["question"]]: r["got"] for r in read(out / f"questions_{m}.json", None)} for m in models}
-        text, key = sheet(answers, read(out / "planted.json", {}), rules)
+        text, key = sheet(answers, read(NEW / "planted_answers.json", {}), rules)
         (out / "sheet.txt").write_text(text, encoding="utf-8", newline="\n")
         write(ROOT / ".tmp" / f"answers_key_{run}.json", key)
         print(out / "sheet.txt", "|", len(rules), "questions,", len(key), "different answers,", sum("planted" in k["models"] for k in key.values()), "planted")
