@@ -326,6 +326,12 @@ LENGTHS = "hour|day|week|month|year"
 REFERENCE = r"\b(?:section|sections|page|pages|paragraph|schedule|appendix|table|form|contiss|conuass|level)\s+[\w.()/]*\d[\w.()/]*"
 
 
+def has_figure(text):
+    """Whether a question holds a date or a number that may have to be compared with a rule. "One of us", "may" and "section 4" do not count."""
+    left = re.sub(rf"(?<![\d.])1\b(?! (?:{LENGTHS})s?\b)(?![\d/%]|\.\d)", " ", re.sub(REFERENCE, " ", plain(text)))
+    return re.search(r"\d|\b(?:" + "|".join(m.lower() for m in MONTHS if m != "May") + r")\b", left) is not None
+
+
 def worked_out(text, given):
     """The figures in an explanation that stand neither in the rules nor in the question: Reader worked them out, or made them up. Dates, periods and shares are
     looked for whole: "3 August" is not given because a 3 and an August stand somewhere. Not counted: the word "one", "may", "two examples" and the like, and numbers of sections.

@@ -4,8 +4,8 @@ from datetime import date, timedelta
 
 import pytest
 
-from steps import check
-from sums import MONTHS, Unreadable, numbers_in, plain, settle, unknown, work_out, worked_out, write_answer
+from steps import COMPARE, check, no_verdict
+from sums import MONTHS, Unreadable, has_figure, numbers_in, plain, settle, unknown, work_out, worked_out, write_answer
 
 RIGHT = {
     # a date plus or minus
@@ -154,6 +154,29 @@ def test_an_explanation_with_a_worked_out_date_is_not_shown():
     got = check("Four weeks from 5 May is 2 June." + source, [rule], ["I came on 5 May."])
     assert got["explanation"] == "" and "work it out" in got["note"]
     assert check("A boat may stay four weeks from 5 May." + source, [rule], ["I came on 5 May."]) == {"explanation": "A boat may stay four weeks from 5 May." + source, "note": ""}
+
+
+@pytest.mark.parametrize("said, left", [
+    ("No. A boat may stay 4 weeks.", "A boat may stay 4 weeks."), ("Not yet. A master serves 3 years.", "A master serves 3 years."),
+    ("Yes, you may stay. A boat may stay 4 weeks.", "A boat may stay 4 weeks."), ("Yes, you may stay.", ""), ("No.", ""),
+    ("No. A boat may stay 4 weeks, so you are too late. Ask the harbour master.", "A boat may stay 4 weeks. Ask the harbour master."),
+    ("No. You need 3 years, and you have only 2.", "You need 3 years."), ("Yes. It may stay 4 weeks. So you are in time.", "It may stay 4 weeks."),
+    ("No. The fee is N5,000.00, and you must pay it at the gate.", "The fee is N5,000.00, and you must pay it at the gate."),
+    ("No. You have 2 weeks left, so you may not stay.", ""), ("Yes. You are late, so you must pay. The fee is N5,000.", "The fee is N5,000."), ("No. You need 3 years, so you have 1 more year.", "You need 3 years."),
+    ("Yes. Dock early so that others can pass.", "Dock early so that others can pass."), ("Notice is 4 weeks.", "Notice is 4 weeks."), ("Nobody may stay 4 weeks.", "Nobody may stay 4 weeks.")])
+def test_yes_or_no_and_what_is_concluded_from_it_are_left_out(said, left):
+    assert no_verdict(said) == left
+
+
+def test_yes_or_no_is_left_out_only_if_the_question_holds_a_figure():
+    rule = {"id": "s:1", "doc_id": "cos-senior-2017", "section": "1.A", "page_start": 3, "lead_in": "", "text": RULE}
+    source = "\n\nSource: Senior staff rules, section 1.A, page 3."
+    said = "No. A boat may stay four weeks." + source
+    assert check(said, [rule], ["May my boat stay for 3 weeks?"]) == {"explanation": "A boat may stay four weeks." + source, "note": COMPARE}
+    assert check(said, [rule], ["I came in June.", "May it stay?"])["note"] == COMPARE
+    assert check(said, [rule], ["May one of us stay for ever, under section 1.A?"]) == {"explanation": said, "note": ""}
+    assert check("Yes, it may." + source, [rule], ["May my boat stay for 3 weeks?"]) == {"explanation": "", "note": COMPARE}
+    assert [has_figure(q) for q in ("For one month?", "For two weeks?", "From 5 May?", "May I?", "Since June?", "As CONTISS 07?", "Is one enough?")] == [True, True, True, False, True, False, False]
 
 
 def test_numbers_in_a_text():

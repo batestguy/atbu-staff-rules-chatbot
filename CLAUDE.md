@@ -90,7 +90,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - The laptop has 4 cores. Keep heavy work to 4 threads in all; more makes everything slower.
 - `src/manager.py` calls DeepSeek; `src/graph.py` holds the LangGraph steps; `src/score_manager.py` judges them. The fixed steps (`src/steps.py`: search, cards, Reader, code check) must work
   alone: they are the offline phone app, and what the web uses when DeepSeek fails.
-- `worked_out()` in `src/sums.py` finds dates and figures in an explanation that stand in neither the rules nor the question; `check()` in `src/steps.py` hides such an explanation. Tune it on the training answers and the practice set only.
+- `worked_out()` in `src/sums.py` finds dates and figures in an explanation that stand in neither the rules nor the question; `check()` in `src/steps.py` hides such an explanation. If the question holds a number or a date, it also leaves out "yes" or "no" (`no_verdict()`). Tune it on the training answers and the practice set only.
 - `src/sums.py` does Reader's sums: (not in use since 2027-01-02, the run was not kept) Reader writes `{5 May + 4 weeks =`, code adds the result. It never guesses; a sum it cannot check hides the explanation. `write_answer()` for generating, `settle()` for what staff see. Any change needs its tests.
 - The limits are in code, not in the prompt: at most 3 searches, 8 seconds, rule ids only, unknown ids thrown away, 3 to 8 rules to Reader.
 - Reader gets the user's own words. The manager's rewording is for searching only.
