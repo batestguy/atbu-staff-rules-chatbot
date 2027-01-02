@@ -6,11 +6,13 @@ from functools import lru_cache
 from check_questions import ROOT, numbers
 from prompts import BOOK, name
 from score_practice import kind, split
+from sums import Unreadable, settle
 
 SHOWN, CANDIDATES = 8, 20       # rules given to the staff member and Reader; rules the manager may choose from
 STATUS = "Not confirmed as in force. Check with the Registry."
 WORKED_OUT = "Worked out by the assistant, check the rule: "
 HIDDEN = "The explanation was hidden because it does not name one of the rules below. Please read the rules."
+HIDDEN_SUM = "The explanation was hidden because a sum in it could not be checked. Please read the rules."
 NOT_COVERED = "None of the rules found seems to answer this. Please ask the Registry."
 NO_READER = "Please read the rules below."
 
@@ -30,7 +32,7 @@ def card(clause):
 
 def check(written, rules, turns):
     """What may be shown of Reader's words. An explanation without the name of a rule that was shown is hidden; a number found in neither the rules nor the
-    question is pointed out."""
+    question is pointed out. Every sum is done again by code (src/sums.py); one that cannot be checked hides the explanation."""
     if not written:
         return {"explanation": "", "note": NO_READER}
     if kind(written) == "asked back":
@@ -40,9 +42,15 @@ def check(written, rules, turns):
     body, named = split(written)
     if not named <= {name(r) for r in rules}:
         return {"explanation": "", "note": HIDDEN}
-    known = numbers(" ".join([f"{name(r)} {r.get('lead_in') or ''} {r['text']}" for r in rules] + list(turns)))
-    new = sorted(numbers(body) - known, key=int)
-    return {"explanation": written.strip(), "note": WORKED_OUT + ", ".join(new) if new else ""}
+    given = " ".join([f"{r.get('lead_in') or ''} {r['text']}" for r in rules] + list(turns))
+    sources = " ".join([given, *map(name, rules)])        # a section or page number may be named, but no sum may be done with it
+    try:
+        (shown, results), (body, _) = settle(written.strip(), given), settle(body, given)
+    except Unreadable:
+        return {"explanation": "", "note": HIDDEN_SUM}
+    done = [r for r in dict.fromkeys(results) if numbers(r)]        # not "less than"
+    new = done + sorted(numbers(body) - numbers(sources) - numbers(" ".join(done)), key=int)
+    return {"explanation": shown, "note": WORKED_OUT + ", ".join(new) if new else ""}
 
 
 def topped_up(picked, found, n=SHOWN):

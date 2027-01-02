@@ -1,0 +1,115 @@
+"""The calculator for Reader's sums. Every rule here is invented."""
+import random
+from datetime import date, timedelta
+
+import pytest
+
+from steps import check
+from sums import MONTHS, Unreadable, plain, settle, unknown, work_out, write_answer
+
+RIGHT = {
+    # a date plus or minus
+    "5 May + 4 weeks": "2 June", "30 June - 4 weeks": "2 June", "3 March + 6 weeks": "14 April", "30 September - 10 weeks": "22 July", "30 September 2027 − 3 months": "30 June 2027",
+    "20 November 2026 + 3 months": "20 February 2027", "31 January 2027 + 1 month": "28 February 2027", "31 January 2028 + 1 month": "29 February 2028", "29 February 2028 + 1 year": "28 February 2029",
+    "31 August + 1 month": "30 September", "October 2025 + 12 months": "October 2026", "July 2026 + 30 months": "January 2029", "August + 9 months": "May",
+    "1 August 2021 + 2 years + 2 years": "1 August 2025", "20 December + 21 days": "10 January",
+    # the last day of a period
+    "1 May 2026 for 2 years": "30 April 2028", "1 September for 16 weeks": "21 December", "1 March for 28 days": "28 March", "1 March 2024 for 1 year": "28 February 2025", "31 August 2026 for 6 months": "28 February 2027",
+    "15 June for 1 day": "15 June", "1 May 2024 for 2 years + 2 years": "30 April 2028", "1 January 2025 for 5 years + 1 year": "31 December 2030",
+    # how long
+    "3 June to 30 June": "28 days", "14 September to 30 September": "17 days", "20 December to 5 January": "17 days", "30 June to 30 November in months": "5 months", "October 2022 to August 2025": "34 months",
+    "June 1974 to January 2025 in years": "50 years", "3 May 1976 to 20 August 2025 in years": "49 years",
+    "48 months in years": "4 years", "16 weeks in days": "112 days", "48 hours in days": "2 days", "1 week in days": "7 days", "24 hours in days": "1 day",
+    # shares
+    "75% of 28": "21", "1/3 of N240,000": "N80,000", "50% of N5,000,000": "N2,500,000", "2/3 of 50": "33.33", "at least 2/3 of 50": "34", "at least 2/3 of 18": "12", "at most 1/3 of 50": "16",
+    "1/3 of N100,000": "N33,333.33", "2.5% of 400": "10", "majority of 40": "21", "majority of 25": "13", "majority of 1": "1",
+    "smaller of 50 and 40": "40", "larger of 6 and 4": "6", "earlier of 1 February 2027 and 1 June 2027": "1 February 2027", "later of 1 February and 1 June": "1 June",
+    # plain sums
+    "N65,000 + N20,000": "N85,000", "1978 + 50": "2028", "21 - 8": "13", "21 days - 8 days": "13 days", "4 x 3": "12", "3 x 3 + 2 x 4": "17", "N45,000 / 3": "N15,000", "N6,000,000 ÷ 120": "N50,000", "20 - 3 x 4": "8",
+    "5 x 3 days": "15 days", "7 / 2": "3.5", "N90,000 / N30,000": "3", "10 - 10": "0", "2 days - 1 day": "1 day",
+    # more or less
+    "19 vs 21": "less than", "85,000 vs 80,000": "more than", "12 vs 12": "equal to", "1.85 vs 2.00": "less than", "N65,000 + N20,000 vs 1/3 of N240,000": "more than", "28 days vs 21 days": "more than", "28 days vs 21": "more than",
+    "20 October 2026 vs 31 December 2026 - 3 months": "later than", "20 October vs 31 December - 3 months": "later than", "1 June vs 10 March + 3 months": "earlier than", "20 December vs 1 October + 3 months": "earlier than",
+    "1 October + 3 months vs 20 December": "later than", "5 January vs 1 October + 3 months": "later than", "10 April vs 31 March": "later than", "September 2025 vs October 2023 + 24 months": "earlier than", "2 June vs 5 May + 4 weeks": "the same as",
+}
+REFUSED = [
+    "", "May I go", "5 May", "5 May + 4", "5 May + 4 moons", "31 June + 1 week", "29 February 2027 + 1 day", "5 May + 48 hours", "May 2026 + 3 weeks", "5 May + 1 week - 1 day", "5 May x 2",
+    "20 February + 3 weeks", "31 December + 2 months", "1 February to 1 April", "29 February + 1 year",       # no year given, and a leap year would change it
+    "30 June 2026 to 1 June 2026", "1 January 2026 to 31 December 2026 in months", "5 May 2026 to 6 June", "May 2026 to June 2026 in days", "50 months in years", "4 weeks in months",
+    "1/0 of 5", "5 / 0", "5 - 8", "N5,000 + 3", "N5 x N5", "3 days + 2 weeks", "N5,000 vs 5,000", "5 May vs 3", "3 days vs 2 weeks", "20 December vs 1 January", "5 May vs May", "5 May 2026 vs 6 May", "1 vs 2 vs 3",
+    "majority of N40", "majority of 4.5", "smaller of 5 May and 6 May", "1,00 + 5", "(3 + 4) x 2", "two + three", "5 May 2026 + 9999 years", "5+4", "__import__('os')", "2 ** 9", "1 May 2026 for 0 days", "1 May 2026 for 1 year + 2 weeks",
+]
+
+
+@pytest.mark.parametrize("sum_, result", RIGHT.items())
+def test_right(sum_, result):
+    assert work_out(sum_) == result
+
+
+@pytest.mark.parametrize("sum_", REFUSED[:2] + REFUSED[3:])
+def test_what_it_cannot_read_or_is_not_sure_of_is_refused(sum_):
+    with pytest.raises(Unreadable):
+        work_out(sum_)
+
+
+def test_dates_agree_with_counting_day_by_day():
+    rng, say = random.Random(1), lambda d: f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+    for _ in range(2000):
+        start, n = date(2020, 1, 1) + timedelta(days=rng.randrange(6000)), rng.randint(1, 400)
+        end = start
+        for _ in range(n):
+            end += timedelta(days=1)
+        assert work_out(f"{say(start)} + {n} days") == say(end) and work_out(f"{say(end)} - {n} days") == say(start)
+        assert work_out(f"{say(start)} to {say(end)}") == f"{n + 1} days" and work_out(f"{say(start)} for {n + 1} days") == say(end)
+
+
+RULE = "A boat may stay for four (4) weeks. At least two-thirds of the crew must agree, or 50 percent in winter. The fee is N5,000.00 and must not pass one third of pay. A master serves two years from the 1st of August. A captain needs a majority."
+
+
+@pytest.mark.parametrize("sum_, missing", [
+    ("5 May + 4 weeks", []), ("5 May + 6 weeks", ["6 weeks"]), ("5 May + 4 months", ["4 months"]), ("6 May + 4 weeks", ["6 may"]), ("5 May 2026 + 4 weeks", ["5 may 2026"]), ("2/3 of 18", []), ("3/4 of 18", ["3/4"]),
+    ("1/2 of 18", []), ("50% of N5,000", []), ("75% of 18", ["75%"]), ("1/3 of N5,000", []), ("1 August for 2 years", []), ("majority of 18", []), ("18 x 4", []), ("18 x 7", ["7"]), ("4 weeks in days", []), ("8 + 5", ["8"])])
+def test_every_number_of_a_sum_must_have_been_given(sum_, missing):
+    assert unknown(sum_, plain(RULE + " My boat came on May 5th with 18 crew.")) == missing
+
+
+def test_a_stretch_of_days_is_read_in_both_its_dates():
+    for said in ("from 14 to 30 September", "14-30 September", "14th to 30th September", "14 September to 30 September"):
+        assert unknown("14 September to 30 September", plain(said)) == [] and unknown("13 September to 30 September", plain(said)) == ["13 september"]
+
+
+def reader(*pieces):
+    left = list(pieces)
+    return lambda so_far: left.pop(0)
+
+
+def test_reader_writes_the_sum_and_goes_on_from_the_result():
+    seen = []
+    def go_on(so_far):
+        seen.append(so_far)
+        return ["The limit is 4 weeks. Four weeks from 5 May is {5 May + 4 weeks =", ". 10 June is {10 June vs 2 June =", " that, so no."][len(seen) - 1]
+    sources = RULE + " I came on 5 May. May I stay until 10 June?"
+    text = write_answer(go_on, sources)
+    assert seen[1].endswith("is {5 May + 4 weeks = 2 June}") and seen[2].endswith("{10 June vs 2 June = later than}")       # the second sum uses the first result
+    assert settle(text, sources) == ("The limit is 4 weeks. Four weeks from 5 May is 2 June. 10 June is later than that, so no.", ["2 June", "later than"])
+
+
+def test_a_sum_that_cannot_be_trusted_stops_the_answer():
+    for piece in ("{5 May + 9 weeks =", "{5 May + a while ="):
+        with pytest.raises(Unreadable):
+            write_answer(reader(piece), RULE + " I came on 5 May.")
+    with pytest.raises(Unreadable):
+        write_answer(lambda so_far: "{18 - 4 =", RULE + " We are 18.")       # never ends
+    for text in ("It is {5 May + 4 weeks = 15 May}.", "It is {5 May + 4 weeks", "It is {5 May + 4 weeks =", "It is 5 May}."):       # a result of its own, or a sum left open
+        with pytest.raises(Unreadable):
+            settle(text, RULE + " I came on 5 May.")
+
+
+def test_the_code_check_shows_the_result_and_hides_what_it_cannot_trust():
+    rule = {"id": "s:1", "doc_id": "cos-senior-2017", "section": "1.A", "page_start": 3, "lead_in": "", "text": RULE}
+    source = "\n\nSource: Senior staff rules, section 1.A, page 3."
+    got = check("Four weeks from 5 May is {5 May + 4 weeks = 2 June}." + source, [rule], ["I came on 5 May."])
+    assert got["explanation"] == "Four weeks from 5 May is 2 June." + source and got["note"].endswith(": 2 June")
+    got = check("Four weeks from 5 May is {5 May + 4 weeks = 15 May}." + source, [rule], ["I came on 5 May."])
+    assert got["explanation"] == "" and "sum" in got["note"]
+    assert check("You may stay four weeks." + source, [rule], ["I came on 5 May."])["note"] == ""

@@ -7,7 +7,7 @@ ATBU staff rules chatbot. **RAG** (our own search) finds the rules, a **fine-tun
 Design, locked decisions, gates, release bar: `docs/PLAN.md` (picture: `docs/architecture.html`).
 Current state, next steps, what is waiting on the owner: `docs/HANDOFF.md`. Update it when any of those change.
 
-**Current stage: 9 (retraining Reader; first run `reader9-2B-3407` finished on 2027-01-01; two seeds with one pass done, the third put off; two AI judges passed 306 number examples and the 40 test questions; the run with them, `numbers-2B-3407`, got 28 of the 40 right against 25 for the best older run, where 31 was needed: **not kept**; the plan "code does the sums" is written in `docs/PLAN.md` and waits for the owner's yes). Stage 8 passed its gate: DeepSeek as manager shows every needed rule for 961 of 1,000 practice questions, the fixed steps for 932.** The trained search, a small re-ranker picked by the owner for the phone, and everyday phrasings (word search only) are in use:
+**Current stage: 9 (retraining Reader; first run `reader9-2B-3407` finished on 2027-01-01; two seeds with one pass done, the third put off; two AI judges passed 306 number examples and the 40 test questions; the run with them, `numbers-2B-3407`, got 28 of the 40 right against 25 for the best older run, where 31 was needed: **not kept**; the plan "code does the sums" in `docs/PLAN.md` is agreed, its step 1 of 6 is done). Stage 8 passed its gate: DeepSeek as manager shows every needed rule for 961 of 1,000 practice questions, the fixed steps for 932.** The trained search, a small re-ranker picked by the owner for the phone, and everyday phrasings (word search only) are in use:
 every needed rule in the first 5 for 88.5% and first 8 for 92.4% of 2,881 practice questions (untrained 69.3% and 76.2%; gate 95%, not met). Stages 1 to 6 are done but for the phone trial and the untrained 2B with real search. Done: 800 staff-rule clauses, 768 more from six documents, 150 + 100 locked test questions
 (`eval/test_lock.json`, `eval/test_lock_2.json`), first Memory (weak) and Reader (strong when handed the rule) runs. Start from "Start here next time" in the handoff.
 The Registry is not being asked (owner, 2026-12-26). Ten PDFs from the ATBU website are in `data/raw/` (`data/manifest.csv`). None is
@@ -90,6 +90,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - The laptop has 4 cores. Keep heavy work to 4 threads in all; more makes everything slower.
 - `src/manager.py` calls DeepSeek; `src/graph.py` holds the LangGraph steps; `src/score_manager.py` judges them. The fixed steps (`src/steps.py`: search, cards, Reader, code check) must work
   alone: they are the offline phone app, and what the web uses when DeepSeek fails.
+- `src/sums.py` does Reader's sums: Reader writes `{5 May + 4 weeks =`, code adds the result. It never guesses; a sum it cannot check hides the explanation. `write_answer()` for generating, `settle()` for what staff see. Any change needs its tests.
 - The limits are in code, not in the prompt: at most 3 searches, 8 seconds, rule ids only, unknown ids thrown away, 3 to 8 rules to Reader.
 - Reader gets the user's own words. The manager's rewording is for searching only.
 - The key is in the user's environment as `DEEPSEEK_API_KEY`. Never print it, write it to a file, or put it in the web page or phone app.
