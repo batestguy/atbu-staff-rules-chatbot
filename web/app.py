@@ -111,9 +111,9 @@ def create(graph, hosts=HOSTS):
 
     @app.get("/people")
     def people():
-        """Who stands behind it: [{name, position, part, photo}]. The names stay out of git, so the page asks for them."""
+        """Who stands behind it: {statement: [words], people: [{name, position, photo}]}. The names stay out of git, so the page asks for them."""
         file = PRIVATE / "people.json"
-        return json.loads(file.read_text(encoding="utf-8")) if file.exists() else []
+        return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
 
     @app.get("/documents/{doc_id}.pdf")
     def document(doc_id: str):

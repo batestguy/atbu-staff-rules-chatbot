@@ -7,8 +7,10 @@ The design of `web/static/` as built on 2027-01-02, for whoever changes it next.
 ATBU's crest is embroidered, like the badge on a graduation gown. The page borrows that gown: **purple cloth, a red hood over the right shoulder, gold braid at the edges.**
 The braid is the one thing to remember. It trims the top of every page and joins points that belong together. Everything else stays quiet.
 
-The owner asked for (2027-01-02): purple and red with bright colours in ATBU's style; the crest, and the name of the Directorate of Academic Planning and Quality Assurance, with the words
-"interactive chatbot"; a sliding row of the documents at the top, in colour, to download; inner pages of the documents as watermarks; a clear sign that the chat can go on; an About page with the
+The name is **ATBU Rules Companion**, "Directorate of Academic Planning, Office of the Vice-Chancellor".
+
+The owner asked for (2027-01-02): purple and red with bright colours in ATBU's style; the crest and the directorate's name; pictures of the Postgraduate School, where the directorate is, and the Senate Building,
+cropped, at the top; a sliding row of the documents, in colour, to download; the chat in the middle with pages of the documents scattered round it; a clear sign that the chat can go on; an About page with the
 idea, the people, the system, why it is better than asking an AI model directly, and whom it helps; the notice about DeepSeek moved there, with a softer line at the question box.
 
 ## Colours
@@ -41,7 +43,7 @@ Colour never stands alone: each card also carries its name.
 ## The chat page
 
 ```
-purple: crest | university, "Interactive chatbot of the Directorate ..."      red hood: Ask  About
+purple: crest | name, university, directorate   / PG School / Senate /   red hood: Ask  About
 gold braid
 Download a rule book                                                    ( < ) ( > )
 [Senior][Junior][Postgraduate][AI][Ethics] ...  slides sideways
@@ -52,6 +54,8 @@ Download a rule book                                                    ( < ) ( 
 purple footer: before you rely on an answer
 ```
 
+The two buildings are cut on the slant of the hood, with a gold seam between. Under 1,152 pixels they lie as a band under the name, and the menu under them.
+
 After the first question:
 
 - The visitor's words stand in a purple bubble on the right, the answer in a white one on the left, the rules below it as coloured books.
@@ -61,22 +65,22 @@ After the first question:
 
 ## The About page
 
-Idea and people; how it works, in six numbered steps joined by the braid (it is a real order); why not a general chatbot; where it helps (meetings, staff, students); results so far; how a question is used; what it cannot do.
+Idea and people, as one flowing text with the director's face beside it; how it works, in six numbered steps joined by the braid (it is a real order); why not a general chatbot; where it helps (meetings, staff, students); how a question is used; what it cannot do.
 
 Rules for its words:
 
-- Only what is true and checked. The results section gives our own weak figure too. "Better than a general chatbot" is said as how it is built, because the two were never compared; the page says so.
-- Change the results whenever a newer check replaces them.
+- Only what is true and checked. "Better than a general chatbot" is said as how it is built, because the two were never compared.
+- The owner took out the section with the results of the 60 questions (2027-01-02). The page must go on saying that explanations can be wrong and that the rule itself counts. Before it goes online, decide whether the final test's results belong here.
 - The privacy part must name DeepSeek, China, that it may keep what it gets, and that we keep nothing (`tests/test_web.py` checks it).
 
-## Watermarks and the crest
+## The scattered pages
 
-`web/pictures.py` makes them: one page each of the postgraduate regulations, the Act, the senior staff rules and the AI policy, print in purple, paper see-through. Strong at the edges of a wide screen (20%),
-faint behind text (7 to 9%), so that words stay readable. They are decoration and hidden from screen readers.
+`web/pictures.py` makes them: one inner page of each of the eight documents, its print in the colour of that book, on white paper. On a wide screen they lie scattered to the left and right of the talk, clearly to be seen (62%) and
+never behind words. Where there is no room beside the talk, four of them stand faintly (13%) behind it. They are decoration and hidden from screen readers.
 
 ## What is not in git
 
-`web/private/` holds the crest, photographs, watermarks and `people.json` (names and positions). The repository is public, and permission for ATBU material is pending. Without that folder the page still works, with no pictures or names.
+`web/private/` holds the crest, photographs, page pictures, where each came from (`source/SOURCES.txt`) and `people.json` (the text about the idea, names and positions). The repository is public, and permission for ATBU material is pending. Without that folder the page still works, with no pictures or names.
 
 To add a person: put the photograph in `web/private/pictures/`, upright and at least 400 by 480 pixels, and its file name under `"photo"` in `people.json`. Until then the initials stand in the arch.
 

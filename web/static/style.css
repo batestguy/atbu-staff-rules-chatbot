@@ -29,12 +29,16 @@ button { font: inherit; cursor: pointer; }
 .skip:focus { top: .5rem; }
 #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* for screen readers: the same is to be seen in the answer */
 
-/* Watermark: real inner pages of the rule books. At the edges on a wide screen, very faint behind the words on a phone. */
-.leaves { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
-.leaves img { position: absolute; width: 30rem; height: auto; opacity: .07; }
-.leaves img:nth-child(1) { right: -12rem; top: 9rem; rotate: 7deg; }
-.leaves img:nth-child(2) { left: -13rem; top: 26rem; rotate: -8deg; }
-.leaves img:nth-child(n + 3) { display: none; }
+/* Pages of all eight rule books, each in its colour, lie scattered round the talk. Where there is no room beside it they are faint, behind the words. */
+.leaves { --half: 22rem; --w: clamp(12rem, calc((50vw - var(--half)) / 1.8), 20rem); position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+.leaves img { position: absolute; width: 14rem; height: auto; opacity: .13; border-radius: 3px; }
+.leaves img:nth-child(odd) { left: var(--x); }
+.leaves img:nth-child(even) { right: var(--x); }
+.leaves img:nth-child(1) { --x: -3rem; top: 6vh; rotate: -7deg; }
+.leaves img:nth-child(2) { --x: -4rem; top: 18vh; rotate: 6deg; }
+.leaves img:nth-child(3) { --x: -4rem; top: 48vh; rotate: 5deg; }
+.leaves img:nth-child(4) { --x: -3rem; top: 62vh; rotate: -5deg; }
+.leaves img:nth-child(n + 5) { display: none; }
 
 /* The gown: who this is from */
 .gown { position: relative; color: #fff; background: var(--gown); border-bottom: 7px solid; border-image: var(--cord) 7; }
@@ -42,8 +46,19 @@ button { font: inherit; cursor: pointer; }
 .crest { flex: none; width: 4.25rem; height: 4.25rem; padding: .3rem; object-fit: contain; background: #fff; border-radius: 50%; box-shadow: 0 0 0 3px var(--gold); }
 .identity p { flex: 1 1 9rem; min-width: 0; }
 .identity span { display: block; }
-.university { font: 400 clamp(1.15rem, 4.6vw, 1.75rem)/1.15 var(--title); }
-.unit { margin-top: .25rem; font-size: 1rem; line-height: 1.3; color: var(--gold); }
+.name { font: 400 clamp(1.5rem, 6.4vw, 2.25rem)/1.1 var(--title); }
+.university { margin-top: .3rem; font-size: 1rem; line-height: 1.3; }
+.unit { font-size: 1rem; line-height: 1.3; color: var(--gold); }
+
+/* The two buildings, cut on the slant of the hood with a gold seam between them */
+.views { display: flex; height: 7.5rem; overflow: hidden; background: var(--gold); }
+.views figure { position: relative; flex: 1 1 0; margin: 0 -.75rem; }
+.views img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+.views figure:first-child { margin-left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 2.2rem) 100%, 0 100%); }
+.views figure:last-child { margin-right: 0; clip-path: polygon(2.5rem 0, 100% 0, 100% 100%, .3rem 100%); }
+.views figcaption { position: absolute; inset: auto 0 0; padding: 1.4rem 2.5rem .3rem 1rem; font-size: 1rem; font-weight: 700; line-height: 1.25; color: #fff; background: linear-gradient(transparent, rgb(33 11 87 / .82) 45%); }
+@media (max-width: 40rem) { .views figcaption span { display: none; } }
+.views figure:last-child figcaption { padding-left: 1.8rem; padding-right: .5rem; }
 .gown nav { display: flex; gap: .25rem; padding-inline: calc(var(--edge) - .9rem); background: var(--hood); }
 .gown nav a { min-height: 2.75rem; padding: .6rem .9rem; line-height: 1.55rem; font-weight: 700; color: #fff; text-decoration: none; }
 .gown nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
@@ -72,8 +87,10 @@ button { font: inherit; cursor: pointer; }
 #books a:hover .get { color: var(--gold); }
 #books a:focus-visible { outline-offset: 2px; }
 
-main { max-width: 52rem; margin-inline: auto; padding: clamp(1.75rem, 4vw, 2.5rem) var(--edge) 3rem; }
+main { max-width: 48rem; margin-inline: auto; padding: clamp(1.75rem, 4vw, 2.5rem) var(--edge) 3rem; }
 #intro p { margin-top: .9rem; max-width: 46ch; font-size: 1.25rem; line-height: 1.45; }
+.chat #intro { text-align: center; }
+.chat #intro p { margin-inline: auto; }
 .asked #intro { display: none; }
 .asked #examples { display: none; }
 
@@ -139,7 +156,7 @@ textarea:focus { border-color: var(--gown); }
 /* While Reader works: gold braid is sewn along two lines, again and again. */
 .wait { min-height: 6.5rem; }
 .wait i { display: block; height: 7px; margin-top: 1.1rem; width: 92%; background: var(--mist); }
-.wait i::after { content: ""; display: block; height: 100%; width: 100%; background: var(--cord); animation: sew 2.6s linear infinite; }
+.wait i::after { content: ""; display: block; height: 100%; width: 100%; background: var(--cord); animation: sew 2.6s steps(14) infinite; }
 .wait i + i { width: 61%; }
 .wait i + i::after { animation-delay: .5s; }
 @keyframes sew { from { clip-path: inset(0 100% 0 0); } 70%, to { clip-path: inset(0); } }
@@ -174,20 +191,25 @@ textarea:focus { border-color: var(--gown); }
 [data-book="ATBU Act"] { --book: #a3122f; }
 
 /* About */
-.about main { max-width: 68rem; }
+.about main { max-width: 56rem; }
+.about .leaves { --half: 26rem; }
 .about main:focus, #privacy:focus { outline: none; box-shadow: none; }
 .about section { margin-top: clamp(2.75rem, 7vw, 4.5rem); }
 .about h2 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; }
 .about p { max-width: 62ch; }
 .lead { margin-top: .7rem; font-size: 1.25rem; line-height: 1.45; }
-#people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.75rem; margin-top: 1.75rem; }
-#people li { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
-#people li > div:last-child { flex: 1 1 11rem; }
-#people h3 { font: 400 1.5rem/1.2 var(--title); color: var(--gown); }
-.portrait { display: grid; place-items: center; flex: none; width: 9.5rem; max-width: 100%; height: 11.5rem; overflow: hidden; color: #fff; background: linear-gradient(160deg, var(--gown) 60%, var(--hood) 60%); border-radius: 5rem 5rem 8px 8px; box-shadow: 0 0 0 5px var(--page), 0 0 0 9px var(--gold); }
+/* One text, with the face beside it */
+.idea { margin-top: 1.25rem; }
+#people li { width: 12rem; }
+#people strong, #people li > span { display: block; line-height: 1.35; }
+#people strong { margin-top: 1rem; }
+#people li + li { margin-top: 1.5rem; }
+#statement { margin-top: 1.5rem; }
+#statement p { font-size: 1.25rem; line-height: 1.5; }
+#statement p + p { margin-top: .9rem; }
+.portrait { display: grid; place-items: center; width: 11rem; max-width: 100%; height: 13.25rem; margin: 9px; overflow: hidden; color: #fff; background: linear-gradient(160deg, var(--gown) 60%, var(--hood) 60%); border-radius: 5rem 5rem 8px 8px; box-shadow: 0 0 0 5px var(--page), 0 0 0 9px var(--gold); }
 .portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .portrait span { font: 400 3rem/1 var(--title); }
-.position { font-weight: 700; margin: .25rem 0 .4rem; }
 
 /* Points joined by the braid. The crest's gold stands at each. */
 .braid, .steps { position: relative; margin-top: 1.5rem; }
@@ -219,7 +241,7 @@ textarea:focus { border-color: var(--gown); }
 
 footer { color: #fff; background: var(--night); border-top: 7px solid; border-image: var(--cord) 7; }
 footer > div { max-width: 52rem; margin-inline: auto; padding: 2rem var(--edge) 2.5rem; }
-.about footer > div { max-width: 68rem; }
+.about footer > div { max-width: 56rem; }
 footer h2 { color: var(--gold); }
 footer ul { margin-top: .6rem; }
 footer li + li, footer ul + p { margin-top: .5rem; }
@@ -227,12 +249,11 @@ footer a { color: var(--gold); }
 footer :focus-visible { outline-color: var(--gold); box-shadow: none; }
 .noscript { max-width: 52rem; margin-inline: auto; padding: 1rem var(--edge); color: var(--hood); font-weight: 700; }
 
+@media (min-width: 40rem) { .views { height: 11rem; } }
 @media (min-width: 52rem) {
-  /* The red hood lies over the right shoulder, edged with gold. */
-  .gown { display: flex; align-items: stretch; justify-content: space-between; }
-  .gown nav { align-items: center; gap: .5rem; padding: 0 var(--edge) 0 5.75rem; background: linear-gradient(112deg, transparent 3.3rem, var(--gold) 3.3rem 3.8rem, var(--hood) 3.8rem); }
-  .identity { flex: 1 1 0; }
-  .crest { width: 5rem; height: 5rem; }
+  .idea { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; align-items: center; }
+  .idea:not(:has(#people li)) { display: block; }
+  #statement { margin: 0; }
   .places { grid-template-columns: repeat(3, 1fr); }
   .steps { grid-template-columns: repeat(3, 1fr); gap: 2.25rem 0; }
   .steps li { padding: 3.6rem 1.75rem 0 0; }
@@ -240,14 +261,31 @@ footer :focus-visible { outline-color: var(--gold); box-shadow: none; }
   .steps li:nth-child(3)::before { right: 0; }
   .braid { max-width: 52rem; }
 }
-@media (min-width: 75rem) {
-  .leaves img { width: 31rem; opacity: .2; }
-  .leaves img:nth-child(1) { right: -9rem; top: 21rem; }
-  .leaves img:nth-child(2) { left: -9rem; top: 19rem; }
-  .leaves img:nth-child(n + 3) { display: block; }
-  .leaves img:nth-child(3) { left: -14rem; top: 52rem; rotate: 5deg; }
-  .leaves img:nth-child(4) { right: -14rem; top: 55rem; rotate: -5deg; }
-  .about .leaves img { opacity: .09; }
+@media (min-width: 72rem) {
+  /* The red hood lies over the right shoulder, edged with gold. */
+  .gown { display: flex; align-items: stretch; justify-content: space-between; }
+  .gown nav { align-items: center; gap: .5rem; padding: 0 var(--edge) 0 5.75rem; background: linear-gradient(112deg, transparent 3.3rem, var(--gold) 3.3rem 3.8rem, var(--hood) 3.8rem); }
+  .identity { flex: 1 1 24rem; padding-right: 1rem; }
+  .views { flex: 1 1 27rem; height: auto; min-height: 10.5rem; margin-right: -5.2rem; clip-path: polygon(4.2rem 0, 100% 0, 100% 100%, 0 100%); }
+  .views img { position: absolute; }
+  .views figure:first-child { padding-left: 0; }
+  .views figure:first-child figcaption { padding-left: 1.6rem; }
+  .gown nav { position: relative; }
+  .crest { width: 6rem; height: 6rem; }
+}
+@media (min-width: 72rem) {
+  .leaves img { width: var(--w); opacity: .62; box-shadow: 0 0 0 1px var(--mist), 0 4px 14px rgb(33 11 87 / .16); }
+  .leaves img:nth-child(n) { display: block; }
+  .leaves img:nth-child(odd) { left: auto; right: calc(50% + var(--half) + var(--x)); }
+  .leaves img:nth-child(even) { right: auto; left: calc(50% + var(--half) + var(--x)); }
+  .leaves img:nth-child(1) { --x: 1rem; top: 10vh; rotate: -6deg; }
+  .leaves img:nth-child(2) { --x: 1.2rem; top: 14vh; rotate: 5deg; }
+  .leaves img:nth-child(3) { --x: calc(var(--w) * .9); top: 36vh; rotate: 7deg; }
+  .leaves img:nth-child(4) { --x: calc(var(--w) * .92); top: 31vh; rotate: -7deg; }
+  .leaves img:nth-child(5) { --x: .8rem; top: 55vh; rotate: 4deg; }
+  .leaves img:nth-child(6) { --x: 1rem; top: 58vh; rotate: -4deg; }
+  .leaves img:nth-child(7) { --x: calc(var(--w) * .88); top: 80vh; rotate: -5deg; }
+  .leaves img:nth-child(8) { --x: calc(var(--w) * .9); top: 76vh; rotate: 6deg; }
 }
 @media (prefers-reduced-motion: no-preference) { #books { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) { .wait i::after { animation: none; clip-path: inset(0 55% 0 0); } }

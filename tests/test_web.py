@@ -124,7 +124,7 @@ def test_the_page_says_what_it_must_and_loads_nothing_from_elsewhere():
     for doc, book in BOOK.items():
         assert f'<a data-book="{book}" href="/documents/{doc}.pdf" download>' in html and f'[data-book="{book}"]' in css or book == "Senior staff rules"
     for text in (html, about):
-        assert "trial version" in text.lower() and "Academic Planning and Quality Assurance" in text and not re.search(r'(?:src|href)="(?:https?:)?//', text)
+        assert "trial version" in text.lower() and "Directorate of Academic Planning" in text and "ATBU Rules Companion" in text and not re.search(r'(?:src|href)="(?:https?:)?//', text)
     assert "http" not in css and "@import" not in css
     assert "innerHTML" not in js and "localStorage" not in js and "sessionStorage" not in js and "cookie" not in js
 
@@ -141,7 +141,7 @@ def test_only_the_searched_documents_can_be_downloaded(monkeypatch, tmp_path):
 
 def test_names_come_from_a_file_that_is_not_in_git(monkeypatch, tmp_path):
     monkeypatch.setattr(web, "PRIVATE", tmp_path)
-    assert page().get("/people").json() == []
+    assert page().get("/people").json() == {}
     (tmp_path / "people.json").write_text('[{"name": "Captain Boat"}]', encoding="utf-8")
     assert page().get("/people").json() == [{"name": "Captain Boat"}]
     assert page().get("/pictures/..%2Fpeople.json").status_code == 404

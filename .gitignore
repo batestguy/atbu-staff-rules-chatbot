@@ -55,3 +55,8 @@ thirty_checks*.json
 
 # The web page: crest, photographs, names and pictures of ATBU pages. They stay on the laptop
 web/private/
+# The owner's browser saves downloads in this folder
+/*.jpg
+/*.jpeg
+/*.png
+/*.webp

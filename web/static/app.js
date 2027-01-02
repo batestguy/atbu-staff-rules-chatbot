@@ -175,7 +175,7 @@ async function ask(question) {
         if (got.step === "rules") {
           showRules(turn, got.rules);
           if (!got.ask) {
-            wait.querySelector("h3").textContent = "Writing the explanation, usually within half a minute";
+            wait.querySelector("h3").textContent = "Writing the explanation, usually within a minute";
             state.textContent = `${got.rules.length} rules found. Writing the explanation.`;
           }
         } else if (got.step === "answer") {
