@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About the ATBU Rules Companion</title>
-<meta name="description" content="Where the idea came from, how the companion works, whom it helps and how your question is used.">
+<meta name="description" content="Where the idea came from, how the companion works, its architecture and whom it helps.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="/pictures/crest.webp" type="image/webp">
 <link rel="preload" href="/static/marcellus.woff2" as="font" type="font/woff2" crossorigin>
@@ -73,13 +73,56 @@
     </div>
   </section>
 
-  <section id="privacy" aria-labelledby="private" tabindex="-1">
-    <h2 id="private">How your question is used</h2>
-    <ul class="braid">
-      <li><p><strong>It goes to DeepSeek.</strong> DeepSeek is an AI company in China. It reads your question, and the earlier ones in the same chat, to choose the rules.</p></li>
-      <li><p><strong>DeepSeek may keep what it receives.</strong> That is why we ask you to leave out names and private details.</p></li>
-      <li><p><strong>We keep no copy.</strong> Your chat lives in your own browser page and is gone when you close it.</p></li>
-    </ul>
+  <section id="architecture" aria-labelledby="system">
+    <h2 id="system">The architecture</h2>
+    <p class="lead">What was prepared once, what runs for every question, and the models behind it.</p>
+    <!-- chart: web/chart.py makes the two PNG files from this figure; run it after every change here -->
+    <figure class="chart" aria-label="Architecture of the ATBU Rules Companion">
+      <div class="band ready">
+        <h3>Prepared once</h3>
+        <ol>
+          <li><strong>8 ATBU documents</strong><span>PDF files, some of them scans</span></li>
+          <li><strong>Text read out</strong><span>PyMuPDF for text, RapidOCR for scans</span></li>
+          <li><strong>About 1,500 rules</strong><span>each with its section and page</span></li>
+          <li><strong>Search index</strong><span>by word and by meaning</span></li>
+        </ol>
+      </div>
+      <div class="band live">
+        <h3>For every question, step by step with LangGraph</h3>
+        <ol>
+          <li><strong>Web page</strong><span>you ask in your own words</span><em>FastAPI</em></li>
+          <li><strong>Search</strong><span>finds rules by word and meaning, then puts the best first</span><em>RAG: BM25, bge-small, re-ranker</em></li>
+          <li><strong>Manager</strong><span>picks the 3 to 8 rules that fit, and can search again</span><em>DeepSeek, outside service</em></li>
+          <li><strong>Reader</strong><span>explains those rules in plain English</span><em>Qwen3.5-2B, fine-tuned</em></li>
+          <li><strong>Code checks</strong><span>hide an explanation that fails them</span><em>Python</em></li>
+        </ol>
+        <div class="out">
+          <p><strong>You see the rules first</strong> word for word, as soon as the manager has picked them</p>
+          <p><strong>Then the explanation</strong> with the rule it used</p>
+        </div>
+        <p class="else">If the manager cannot be reached, fixed steps choose the rules.</p>
+      </div>
+      <div class="band trained">
+        <h3>Models we fine-tuned, on Google Colab</h3>
+        <ol>
+          <li><strong>Meaning search</strong><span>bge-small-en-v1.5, trained on practice questions</span></li>
+          <li><strong>Re-ranker</strong><span>ettin-reranker-32m, trained to order the rules</span></li>
+          <li><strong>Reader</strong><span>Qwen3.5-2B with LoRA, made compact (GGUF, 4-bit)</span></li>
+        </ol>
+      </div>
+    </figure>
+    <!-- end of chart -->
+    <p class="get-chart"><a href="/static/architecture-computer.png" download="ATBU Rules Companion architecture (computer).png">Download for computer (PNG)</a> <a href="/static/architecture-phone.png" download="ATBU Rules Companion architecture (phone).png">Download for phone (PNG)</a></p>
+
+    <h3 class="tools-head">Tools and keywords</h3>
+    <dl class="tools">
+      <div><dt>Method</dt><dd>Retrieval-augmented generation (RAG)</dd><dd>Fine-tuning</dd><dd>LoRA</dd><dd>Hybrid search</dd><dd>Re-ranking</dd><dd>Agent workflow</dd></div>
+      <div><dt>Models</dt><dd>DeepSeek</dd><dd>Qwen3.5-2B</dd><dd>bge-small-en-v1.5</dd><dd>ettin-reranker-32m</dd></div>
+      <div><dt>Search and steps</dt><dd>LangGraph</dd><dd>BM25</dd><dd>ONNX Runtime</dd><dd>NumPy</dd></div>
+      <div><dt>Documents</dt><dd>PyMuPDF</dd><dd>RapidOCR</dd><dd>OpenCV</dd></div>
+      <div><dt>Training</dt><dd>Google Colab</dd><dd>Unsloth</dd><dd>TRL</dd><dd>Sentence Transformers</dd></div>
+      <div><dt>Running and testing</dt><dd>Python</dd><dd>llama.cpp</dd><dd>GGUF Q4_K_M</dd><dd>FastAPI</dd><dd>pytest</dd><dd>Lighthouse</dd></div>
+    </dl>
   </section>
 
   <section aria-labelledby="limits">

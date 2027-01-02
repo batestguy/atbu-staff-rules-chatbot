@@ -118,9 +118,12 @@ def test_the_page_says_what_it_must_and_loads_nothing_from_elsewhere():
     client = page()
     html, about, css = client.get("/").text, client.get("/about").text, client.get("/static/style.css").text
     js = client.get("/static/app.js").text + client.get("/static/about.js").text
-    before, private = html[:html.index('id="fresh"')], about[about.index('id="privacy"'):]
-    assert "DeepSeek" in before and "Leave out names and private details" in before and 'href="/about#privacy"' in before       # rule 8: at the question box, with the whole of it one click away
-    assert "China" in private and "may keep what it receives" in private and "We keep no copy" in private
+    before = html[:html.index('id="send"')] + html[html.index('id="care"'):html.index('id="fresh"')]
+    assert "Leave out names and private details" in before       # what else is said about DeepSeek is the owner's decision (docs/PLAN.md, 2027-01-02)
+    chart = about[about.index('<figure class="chart"'):].split("</figure>")[0]
+    assert "DeepSeek, outside service" in chart and "LangGraph" in chart and "Qwen3.5-2B" in chart
+    for made in ("architecture-computer.png", "architecture-phone.png"):
+        assert f"/static/{made}" in about and client.get(f"/static/{made}").content.startswith(b"\x89PNG")
     for doc, book in BOOK.items():
         assert f'<a data-book="{book}" href="/documents/{doc}.pdf" download>' in html and f'[data-book="{book}"]' in css or book == "Senior staff rules"
     for text in (html, about):

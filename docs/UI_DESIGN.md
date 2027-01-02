@@ -11,7 +11,7 @@ The name is **ATBU Rules Companion**, "Directorate of Academic Planning, Office 
 
 The owner asked for (2027-01-02): purple and red with bright colours in ATBU's style; the crest and the directorate's name; pictures of the Postgraduate School, where the directorate is, and the Senate Building,
 cropped, at the top; a sliding row of the documents, in colour, to download; the chat in the middle with pages of the documents scattered round it; a clear sign that the chat can go on; an About page with the
-idea, the people, the system, why it is better than asking an AI model directly, and whom it helps; the notice about DeepSeek moved there, with a softer line at the question box.
+idea, the people, the system, why it is better than asking an AI model directly, and whom it helps; the architecture as a chart to download, with the tools below it.
 
 ## Colours
 
@@ -49,7 +49,7 @@ Download a rule book                                                    ( < ) ( 
 [Senior][Junior][Postgraduate][AI][Ethics] ...  slides sideways
     page of a        What do the ATBU rules say?              page of a
     rule book        [ Your question            ] [Find]      rule book
-    (watermark)      soft line about DeepSeek + link          (watermark)
+    (watermark)      "leave out names and private details"     (watermark)
                      three questions to try
 purple footer: before you rely on an answer
 ```
@@ -65,13 +65,19 @@ After the first question:
 
 ## The About page
 
-Idea and people, as one flowing text with the director's face beside it; how it works, in six numbered steps joined by the braid (it is a real order); why not a general chatbot; where it helps (meetings, staff, students); how a question is used; what it cannot do.
+Idea and people, as one flowing text with the director's face beside it; how it works, in six numbered steps joined by the braid (it is a real order); why not a general chatbot; where it helps (meetings, staff, students); the architecture; what it cannot do.
 
 Rules for its words:
 
 - Only what is true and checked. "Better than a general chatbot" is said as how it is built, because the two were never compared.
 - The owner took out the section with the results of the 60 questions (2027-01-02). The page must go on saying that explanations can be wrong and that the rule itself counts. Before it goes online, decide whether the final test's results belong here.
-- The privacy part must name DeepSeek, China, that it may keep what it gets, and that we keep nothing (`tests/test_web.py` checks it).
+- The notice about DeepSeek (an AI company in China that may keep what it is sent) was first moved here and then taken out, both by the owner (2027-01-02). Every picture of the system must go on showing DeepSeek as an outside service.
+
+## The architecture chart
+
+A figure in the page itself, so that its words can be read on any screen and by a screen reader: three bands from top to bottom (prepared once, for every question, the models we fine-tuned), arrows inside the first two. Red marks the one
+outside service, gold what the visitor sees. `web/chart.py` photographs that same figure with Chrome into `architecture-computer.png` (2,400 pixels wide) and `architecture-phone.png` (1,120 wide); they hold no ATBU text and are in git.
+Run it after every change. The tools below it are only those really in use; take one out when it is no longer used.
 
 ## The scattered pages
 
@@ -95,5 +101,6 @@ Downloads come from `data/raw/`, as the original PDFs. There are no Word version
 ## Before it goes online
 
 1. Written permission, and the release bar in `docs/PLAN.md`.
-2. The directorate's agreement to carry its name, the crest, and the names and photographs of its people.
-3. A look on a real phone and with a screen reader; neither is done.
+2. The owner's decision on a notice that questions go to DeepSeek and may be kept there. Visitors are not told now, and data protection law may ask for it.
+3. The directorate's agreement to carry its name, the crest, and the names and photographs of its people.
+4. A look on a real phone and with a screen reader; neither is done.

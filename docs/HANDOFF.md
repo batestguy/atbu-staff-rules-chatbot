@@ -57,7 +57,7 @@ Later:
 
 ## Start here next time
 
-**The page was redesigned on 2027-01-02** (`docs/UI_DESIGN.md`). The director's photograph is in place. Waiting for the owner, if they want to be named too: name, position and photograph, for `web/private/people.json` and `web/private/pictures/`.
+**The page was redesigned on 2027-01-02** (`docs/UI_DESIGN.md`). The director's photograph is in place. Before going online the owner has to decide on a notice that questions go to DeepSeek; there is none on the page now. Waiting for the owner, if they want to be named too: name, position and photograph, for `web/private/people.json` and `web/private/pictures/`.
 
 State on 2027-01-01: stages 7 and 8 are finished and pushed; Reader was connected to the graph on 2027-01-02. **Reader's first stage 9 run is finished**; every file is whole on the laptop (checksums compared) and the Colab machine is released.
 **Where step 3 stands on 2027-01-02: 224 examples with sums are judged and ready** (`marked.jsonl` 96, `older_marked.jsonl` 41, `new_sums.jsonl` 58 of 60, `new_none.jsonl` 29 of 30; `passed()` in `src/sum_examples.py` gives them). All were made by program: `src/mark_sums.py` with `src/find_sums.py`, then `src/vary_sums.py`. **Do not run these again without need:** the verdicts hold for the exact wording. The two `unmarked` files hold 5 and 6 that could not be marked, `older_out.json` the 5 that had to leave the training set. What was found out before:
