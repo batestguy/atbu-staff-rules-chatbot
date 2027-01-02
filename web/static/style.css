@@ -1,85 +1,162 @@
-/* Rules are books lying in a pile, each in the colour of its rule book; an opened one shows its page. Yellow means one thing: this rule was used. */
+/* The crest is embroidered like a graduation gown: purple cloth, a red hood, gold braid. The braid trims the top and joins points that belong together.
+   Every rule book has one colour, on the shelf and on its rules. Gold on a rule means: used in the explanation. All choices: docs/UI_DESIGN.md */
 @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("atkinson-hyperlegible-next.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Marcellus"; src: url("marcellus.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 
 :root {
-  --ground: #e3e9f5; --page: #ffffff; --ink: #18203f; --soft: #465072; --indigo: #26336b; --line: #8a94b5; --marker: #ffd84a; --red: #9b1c31;
+  --gown: #3b1a8f; --night: #210b57; --hood: #c8102e; --gold: #f9d361; --bronze: #b27a12; --lilac: #f5f0ff; --mist: #e4d8ff; --page: #ffffff; --ink: #1d1038; --soft: #55467a; --line: #8a78b8;
   --ours: "Atkinson Hyperlegible Next", system-ui, sans-serif;      /* the assistant's words */
+  --title: "Marcellus", "Palatino Linotype", Palatino, serif;      /* headings, like the lettering of the university's name */
   --theirs: Charter, "Noto Serif", "Source Serif 4", Georgia, serif;      /* the rule book's own words */
+  --cord: repeating-linear-gradient(115deg, var(--gold) 0 5px, var(--bronze) 5px 7px);
+  --edge: clamp(1rem, 4vw, 2.5rem);
   color-scheme: light;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.125rem/1.55 var(--ours); overflow-wrap: break-word; }
-header, main, footer, .noscript { max-width: 70rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2.5rem); }
-h1, h2, h3, p, ul { margin: 0; }
-ul { padding: 0; list-style: none; }
-h1 { font-size: clamp(2.1rem, 8.5vw, 3.75rem); line-height: 1.02; font-weight: 750; letter-spacing: -.025em; max-width: 12ch; color: var(--indigo); }
-h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 700; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--lilac); color: var(--ink); font: 400 1.125rem/1.55 var(--ours); overflow-wrap: break-word; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2 { font-family: var(--title); font-weight: 400; color: var(--gown); text-wrap: balance; }
+h1 { font-size: clamp(2.25rem, 7.5vw, 3.375rem); line-height: 1.06; letter-spacing: -.01em; }
+h2 { font-size: 1.5rem; line-height: 1.25; }
 h3 { font-size: 1.125rem; line-height: 1.35; font-weight: 700; }
-a { color: var(--indigo); text-underline-offset: .18em; }
-:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; box-shadow: 0 0 0 3px var(--page); border-radius: 4px; }
-.skip { position: absolute; left: 1rem; top: -6rem; padding: .7rem 1rem; background: var(--page); z-index: 1; }
+a { color: var(--gown); text-underline-offset: .18em; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gown); outline-offset: 3px; box-shadow: 0 0 0 3px var(--page); border-radius: 4px; }
+.skip { position: absolute; left: 1rem; top: -6rem; padding: .7rem 1rem; background: var(--page); z-index: 9; }
 .skip:focus { top: .5rem; }
-
 #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* for screen readers: the same is to be seen in the answer */
 
-header { padding-block: clamp(1.75rem, 7vw, 4rem) 1.5rem; }
-header p { margin-top: .9rem; max-width: 36ch; font-size: 1.25rem; line-height: 1.4; }
-.asked header { padding-block: 1.25rem; }
-.asked h1 { font-size: 1.375rem; letter-spacing: -.01em; max-width: none; }
-.asked header p, .asked #examples { display: none; }
+/* Watermark: real inner pages of the rule books. At the edges on a wide screen, very faint behind the words on a phone. */
+.leaves { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+.leaves img { position: absolute; width: 30rem; height: auto; opacity: .07; }
+.leaves img:nth-child(1) { right: -12rem; top: 9rem; rotate: 7deg; }
+.leaves img:nth-child(2) { left: -13rem; top: 26rem; rotate: -8deg; }
+.leaves img:nth-child(n + 3) { display: none; }
 
-form { max-width: 40rem; }
-label { display: block; font-weight: 700; margin-bottom: .4rem; }
-textarea { display: block; width: 100%; padding: .8rem .9rem; font: inherit; color: inherit; background: var(--page); border: 2px solid var(--indigo); border-radius: 4px; resize: vertical; }
-#care { margin-top: .7rem; font-size: 1rem; color: var(--ink); }
-#wrong { color: var(--red); font-weight: 650; }
-#wrong:not(:empty) { margin-top: .8rem; }
-button { font: inherit; cursor: pointer; }
-.buttons { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
-.buttons button, .choice button { max-width: 100%; min-height: 3rem; padding: .6rem 1.25rem; font-weight: 700; color: #fff; background: var(--indigo); border: 2px solid var(--indigo); border-radius: 4px; }
-.buttons button:hover, .choice button:hover { background: #18235a; }
-.buttons .quiet { color: var(--indigo); background: transparent; }
-.buttons .quiet:hover { color: var(--indigo); background: var(--page); }
-.buttons button:disabled { color: #fff; background: var(--soft); border-color: var(--soft); cursor: default; }
+/* The gown: who this is from */
+.gown { position: relative; color: #fff; background: var(--gown); border-bottom: 7px solid; border-image: var(--cord) 7; }
+.identity { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; padding: .8rem var(--edge); }
+.crest { flex: none; width: 4.25rem; height: 4.25rem; padding: .3rem; object-fit: contain; background: #fff; border-radius: 50%; box-shadow: 0 0 0 3px var(--gold); }
+.identity p { flex: 1 1 9rem; min-width: 0; }
+.identity span { display: block; }
+.university { font: 400 clamp(1.15rem, 4.6vw, 1.75rem)/1.15 var(--title); }
+.unit { margin-top: .25rem; font-size: 1rem; line-height: 1.3; color: var(--gold); }
+.gown nav { display: flex; gap: .25rem; padding-inline: calc(var(--edge) - .9rem); background: var(--hood); }
+.gown nav a { min-height: 2.75rem; padding: .6rem .9rem; line-height: 1.55rem; font-weight: 700; color: #fff; text-decoration: none; }
+.gown nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.gown nav a[aria-current] { background: linear-gradient(var(--gold), var(--gold)) bottom / 100% 5px no-repeat; }
+.gown :focus-visible { outline-color: #fff; box-shadow: none; outline-offset: -4px; }
 
-#examples { margin-top: 2.25rem; }
-#examples ul { margin-top: .4rem; }
-.example { min-height: 2.75rem; padding: .35rem 0; text-align: left; color: var(--indigo); background: none; border: 0; text-decoration: underline; text-underline-offset: .2em; }
-.example:hover { text-decoration-thickness: 2px; }
+/* The shelf: every rule book in its colour, to slide through and download */
+.shelf { padding-block: .5rem .7rem; background: var(--mist); }
+.shelf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; padding-inline: var(--edge); }
+.shelf h2 { font-size: 1.25rem; }
+.slide { display: flex; gap: .5rem; }
+.slide button { position: relative; width: 2.75rem; height: 2.75rem; background: var(--page); border: 2px solid var(--gown); border-radius: 50%; }
+.slide button::after { content: ""; position: absolute; left: .85rem; top: .9rem; width: .6rem; height: .6rem; border: solid var(--gown); border-width: 0 0 3px 3px; rotate: 45deg; }
+.slide #on::after { left: .65rem; rotate: 225deg; }
+.slide button:hover { background: var(--gold); }
+.slide button:disabled { border-color: var(--line); background: transparent; cursor: default; opacity: .5; }
+#books { display: flex; gap: .75rem; padding: .5rem var(--edge) .6rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-color: var(--gown) transparent; scrollbar-width: thin; }
+#books li { flex: none; scroll-snap-align: start; }
+#books a { position: relative; display: flex; flex-direction: column; width: 14.5rem; height: 100%; min-height: 7.5rem; padding: .8rem .8rem .7rem 1.5rem; color: #fff; text-decoration: none; background: linear-gradient(90deg, rgb(0 0 0 / .28) 0 .6rem, transparent .6rem) var(--book); border-radius: 3px 8px 8px 3px; }
+#books strong { font: 400 1.25rem/1.2 var(--title); }
+#books span { font-size: 1rem; line-height: 1.3; }
+#books strong + span { margin: .35rem 0 .7rem; }
+#books .get { display: flex; align-items: center; gap: .5rem; margin-top: auto; font-weight: 700; }
+#books .get::before { content: ""; width: .95rem; height: 1rem; background: var(--gold); clip-path: polygon(36% 0, 64% 0, 64% 38%, 92% 38%, 50% 74%, 8% 38%, 36% 38%, 36% 0, 0 0, 0 84%, 100% 84%, 100% 100%, 0 100%, 0 84%, 0 0); }
+#books a:hover strong { text-decoration: underline; text-underline-offset: .18em; }
+#books a:hover .get { color: var(--gold); }
+#books a:focus-visible { outline-offset: 2px; }
 
-.turn { margin-bottom: 2.5rem; }
-.turn > h2 { font-size: clamp(1.4rem, 5vw, 2rem); line-height: 1.2; letter-spacing: -.015em; max-width: 30ch; margin-bottom: 1.25rem; }
+main { max-width: 52rem; margin-inline: auto; padding: clamp(1.75rem, 4vw, 2.5rem) var(--edge) 3rem; }
+#intro p { margin-top: .9rem; max-width: 46ch; font-size: 1.25rem; line-height: 1.45; }
+.asked #intro { display: none; }
+.asked #examples { display: none; }
+
+/* The question box. Once a chat has begun it stays at the bottom of the screen, so that going on is always one step away. */
+form { margin-top: 1.75rem; padding: 1rem; background: var(--page); border: 2px solid var(--gown); border-radius: 14px; }
+.line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; margin-bottom: .4rem; }
+label { font-weight: 700; }
+#count { font-size: 1rem; color: var(--soft); }
+.write { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+textarea { flex: 1 1 20rem; min-width: 0; max-height: 11rem; padding: .7rem .85rem; font: inherit; color: inherit; background: var(--lilac); border: 2px solid var(--line); border-radius: 8px; resize: vertical; field-sizing: content; min-height: 5.5rem; }
+textarea:focus { border-color: var(--gown); }
+#send, .go a { min-height: 3rem; padding: .6rem 1.4rem; font-weight: 700; color: #fff; background: var(--hood); border: 0; border-radius: 8px; }
+#send:hover, .go a:hover { background: #a00c24; }
+#send:disabled { background: var(--soft); cursor: default; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-top: .7rem; }
+#care { flex: 1 1 20rem; font-size: 1rem; line-height: 1.4; }
+#wrong { color: var(--hood); font-weight: 650; }
+#wrong:not(:empty) { margin-top: .7rem; }
+.quiet { min-height: 2.75rem; padding: .4rem 1rem; font-weight: 700; color: var(--gown); background: transparent; border: 2px solid var(--gown); border-radius: 8px; }
+.quiet:hover { background: var(--mist); }
+.asked form { margin-top: 2rem; padding: .8rem 1rem; }
+.asked textarea { min-height: 3rem; max-height: 8rem; }
+@media (max-width: 36rem) {      /* on a phone the box must leave room to read */
+  .asked form { padding: .6rem .75rem .7rem; }
+  .asked .write { flex-wrap: nowrap; gap: .5rem; }
+  .asked textarea { flex-basis: 0; }
+  .asked #send { padding-inline: 1rem; }
+  .asked .foot { flex-wrap: nowrap; margin-top: .5rem; }
+  .asked #care { flex-basis: 0; line-height: 1.3; }
+  .asked #care span { display: none; }      /* it was there before the first question; the link stays */
+  .asked .quiet { flex: none; padding-inline: .8rem; }
+}
+@media (min-height: 38rem) {
+  .asked form { position: sticky; bottom: .6rem; z-index: 2; box-shadow: 0 6px 30px rgb(33 11 87 / .28); }
+  .asked { scroll-padding-bottom: 15rem; }
+}
+
+#examples { margin-top: 2rem; }
+#examples h2 { font-size: 1.25rem; }
+#examples ul, .chips { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .7rem; }
+.chip { min-height: 2.75rem; padding: .5rem 1.1rem; text-align: left; line-height: 1.35; color: var(--gown); background: var(--page); border: 2px solid var(--line); border-radius: 1.5rem; }
+.chip:hover { border-color: var(--gown); background: var(--mist); }
+.chip:disabled { color: var(--soft); cursor: default; }
+
+/* The talk */
+.turn { margin-bottom: 2.25rem; scroll-margin-top: 1rem; }
+.turn > h2 { width: fit-content; max-width: min(36rem, 92%); margin: 0 0 1.1rem auto; padding: .75rem 1.15rem; font: 600 1.1875rem/1.4 var(--ours); color: #fff; background: var(--gown); border-radius: 18px 18px 4px 18px; text-wrap: wrap; }
 .turn > h2:focus { outline: none; box-shadow: none; }      /* only moved to, never operated */
-.turn { scroll-margin-top: 1rem; }
-.rule { scroll-margin-top: .5rem; }
+.said { padding: 1.1rem 1.25rem 1.2rem; background: var(--page); border: 2px solid var(--mist); border-radius: 4px 18px 18px 18px; }
 .said h3, .rules h3 { margin-bottom: .5rem; }
-.said { max-width: 38rem; }
+.said > h3 { color: var(--hood); }
 .said p + p { margin-top: .7rem; }
-.words { font-size: 1.25rem; line-height: 1.5; }
+.words { font-size: 1.25rem; line-height: 1.5; max-width: 62ch; }
 .by { margin-top: .9rem; font-size: 1rem; }
 .choice { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
-.rules { margin-top: 1.75rem; }
+.choice button { min-height: 3rem; padding: .6rem 1.25rem; font-weight: 700; color: #fff; background: var(--gown); border: 0; border-radius: 8px; }
+.choice button:hover { background: var(--night); }
+.next { margin-top: 1.1rem; padding-top: 1rem; border-top: 5px solid; border-image: var(--cord) 5; }
+.next h3 { margin: 0; }
+.rules { margin-top: 1.5rem; }
+.rules > h3 { width: fit-content; padding: .1rem .5rem; margin-left: -.5rem; background: var(--lilac); }
 
-/* While Reader works: a marker is drawn along two lines, again and again. */
+/* While Reader works: gold braid is sewn along two lines, again and again. */
 .wait { min-height: 6.5rem; }
-.wait i { display: block; height: .8rem; margin-top: .7rem; width: 92%; background: linear-gradient(var(--marker), var(--marker)) 0 / 0% 100% no-repeat #cdd6ea; animation: mark 2.6s ease-in-out infinite; }
-.wait i + i { width: 61%; animation-delay: .5s; }
-@keyframes mark { 60%, 100% { background-size: 100% 100%; } }
+.wait i { display: block; height: 7px; margin-top: 1.1rem; width: 92%; background: var(--mist); }
+.wait i::after { content: ""; display: block; height: 100%; width: 100%; background: var(--cord); animation: sew 2.6s linear infinite; }
+.wait i + i { width: 61%; }
+.wait i + i::after { animation-delay: .5s; }
+@keyframes sew { from { clip-path: inset(0 100% 0 0); } 70%, to { clip-path: inset(0); } }
 
-.pile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
-.rule { background: var(--page); border-radius: 3px; }
-.rule summary { position: relative; display: block; padding: .6rem 2.75rem .65rem 1rem; color: #fff; background: var(--book); border-radius: 3px; cursor: pointer; list-style: none; }
+.pile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.rule { background: var(--page); border-radius: 3px 8px 8px 3px; scroll-margin-top: .5rem; }
+.rule summary { position: relative; display: block; padding: .6rem 2.75rem .65rem 1.5rem; color: #fff; background: linear-gradient(90deg, rgb(0 0 0 / .28) 0 .6rem, transparent .6rem) var(--book); border-radius: 3px 8px 8px 3px; cursor: pointer; list-style: none; }
 .rule summary::-webkit-details-marker { display: none; }
 .rule summary::after { content: ""; position: absolute; right: 1.1rem; top: 1.2rem; width: .6rem; height: .6rem; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.rule[open] { border: 2px solid var(--mist); border-top: 0; }
 .rule[open] summary::after { transform: rotate(225deg); top: 1.45rem; }
-.rule[open] summary { border-radius: 3px 3px 0 0; }
+.rule[open] summary { margin-inline: -2px; border-radius: 3px 8px 0 0; }
 .rule summary:hover .title { text-decoration: underline; text-underline-offset: .2em; }
 .title { display: block; font-weight: 700; line-height: 1.3; }
 .where { display: block; font-size: 1rem; line-height: 1.35; }
-.used .bookmark { display: table; margin: .45rem 0 .1rem; padding: .1rem .6rem; font-size: 1rem; font-weight: 700; color: var(--ink); background: var(--marker); }
-.page { padding: 1rem 1rem 1.1rem; }
+.used .bookmark { display: table; margin: .45rem 0 .1rem; padding: .1rem .6rem; font-size: 1rem; font-weight: 700; color: var(--ink); background: var(--gold); }
+.page { padding: 1rem 1.25rem 1.1rem 1.5rem; }
 .page blockquote { margin: 0; font: 400 1.125rem/1.6 var(--theirs); max-width: 62ch; }
 .page blockquote p + p { margin-top: .45rem; }
 .page blockquote .table { white-space: pre-line; }
@@ -87,29 +164,92 @@ button { font: inherit; cursor: pointer; }
 .page .proof { margin-top: .9rem; font-size: 1rem; color: var(--soft); }
 .page .proof a { display: inline-block; padding-block: .3rem; }
 
-[data-book] { --book: #26336b; }
-[data-book="Junior staff rules"] { --book: #1f6a73; }
-[data-book="Postgraduate regulations 2025"] { --book: #6c4193; }
-[data-book="AI policy"] { --book: #a12f62; }
-[data-book="Research ethics policy 2022"] { --book: #27704a; }
-[data-book="Intellectual property policy 2022"] { --book: #8f4f00; }
-[data-book="ICT policy 2021-2025"] { --book: #2a5fae; }
-[data-book="ATBU Act"] { --book: #7b2d26; }
+[data-book] { --book: #3f35b5; }
+[data-book="Junior staff rules"] { --book: #0d7068; }
+[data-book="Postgraduate regulations 2025"] { --book: #7b2cbf; }
+[data-book="AI policy"] { --book: #b5179e; }
+[data-book="Research ethics policy 2022"] { --book: #1b7a43; }
+[data-book="Intellectual property policy 2022"] { --book: #b8420a; }
+[data-book="ICT policy 2021-2025"] { --book: #1a62c4; }
+[data-book="ATBU Act"] { --book: #a3122f; }
 
-footer { margin-top: 3.5rem; padding-block: 0 3rem; }
-footer h2:not(:first-child) { margin-top: 1.75rem; }
-footer ul { margin-top: .5rem; max-width: 60ch; }
-footer li + li { margin-top: .35rem; }
-.shelf { display: grid; gap: 3px; max-width: 24rem; }
-.shelf li { margin: 0; padding: .3rem 1rem; color: #fff; background: var(--book); border-radius: 3px; }
-.noscript { color: var(--red); font-weight: 700; padding-block: 1rem; }
+/* About */
+.about main { max-width: 68rem; }
+.about main:focus, #privacy:focus { outline: none; box-shadow: none; }
+.about section { margin-top: clamp(2.75rem, 7vw, 4.5rem); }
+.about h2 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; }
+.about p { max-width: 62ch; }
+.lead { margin-top: .7rem; font-size: 1.25rem; line-height: 1.45; }
+#people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.75rem; margin-top: 1.75rem; }
+#people li { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+#people li > div:last-child { flex: 1 1 11rem; }
+#people h3 { font: 400 1.5rem/1.2 var(--title); color: var(--gown); }
+.portrait { display: grid; place-items: center; flex: none; width: 9.5rem; max-width: 100%; height: 11.5rem; overflow: hidden; color: #fff; background: linear-gradient(160deg, var(--gown) 60%, var(--hood) 60%); border-radius: 5rem 5rem 8px 8px; box-shadow: 0 0 0 5px var(--page), 0 0 0 9px var(--gold); }
+.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.portrait span { font: 400 3rem/1 var(--title); }
+.position { font-weight: 700; margin: .25rem 0 .4rem; }
 
-@media (min-width: 60rem) {
-  .turn { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 3rem; align-items: start; }
-  .turn > h2 { grid-column: 1 / -1; }
-  .rules { margin-top: 0; }
-  .said { position: sticky; top: 1.5rem; }
+/* Points joined by the braid. The crest's gold stands at each. */
+.braid, .steps { position: relative; margin-top: 1.5rem; }
+.braid > li { position: relative; padding: 0 0 1.35rem 2.5rem; }
+.braid > li::before { content: ""; position: absolute; left: .55rem; top: .7rem; bottom: -.7rem; width: 7px; background: repeating-linear-gradient(155deg, var(--gold) 0 5px, var(--bronze) 5px 7px); }
+.braid > li:last-child { padding-bottom: 0; }
+.braid > li:last-child::before { display: none; }
+.braid > li::after { content: ""; position: absolute; left: .1rem; top: .2rem; width: 1.3rem; height: 1.3rem; background: var(--hood); border: 4px solid var(--gold); border-radius: 50%; }
+.steps { counter-reset: step; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.35rem; margin-bottom: 1.5rem; }
+.steps li { counter-increment: step; position: relative; padding-left: 3.75rem; min-height: 2.75rem; }
+.steps li::before { content: ""; position: absolute; left: 1.2rem; top: 1rem; bottom: -2.35rem; width: 7px; background: repeating-linear-gradient(155deg, var(--gold) 0 5px, var(--bronze) 5px 7px); }
+.steps li:last-child::before { display: none; }
+.steps li::after { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; font: 400 1.4rem/1 var(--title); color: #fff; background: var(--gown); border: 4px solid var(--gold); border-radius: 50%; }
+.steps li:nth-child(2)::after { background: #7b2cbf; }
+.steps li:nth-child(3)::after { background: #b5179e; }
+.steps li:nth-child(4)::after { background: var(--hood); }
+.steps li:nth-child(5)::after { background: #b5179e; }
+.steps li:nth-child(6)::after { background: #7b2cbf; }
+.places { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1.5rem; }
+.places > div { padding: 1.25rem 1.35rem 1.4rem; color: #fff; background: var(--gown); border-radius: 3px 14px 14px 3px; }
+.places > div:nth-child(2) { background: #a3157f; }
+.places > div:nth-child(3) { background: var(--hood); }
+.places h3 { font: 400 1.5rem/1.2 var(--title); }
+.places li { margin-top: .6rem; padding-left: 1.3rem; position: relative; line-height: 1.45; }
+.places li::before { content: ""; position: absolute; left: 0; top: .55em; width: .6rem; height: .6rem; background: var(--gold); border-radius: 50%; }
+.braid + p { margin-top: 1.25rem; }
+.go { margin-top: 3rem; }
+.go a { display: inline-block; text-decoration: none; line-height: 1.8rem; }
+
+footer { color: #fff; background: var(--night); border-top: 7px solid; border-image: var(--cord) 7; }
+footer > div { max-width: 52rem; margin-inline: auto; padding: 2rem var(--edge) 2.5rem; }
+.about footer > div { max-width: 68rem; }
+footer h2 { color: var(--gold); }
+footer ul { margin-top: .6rem; }
+footer li + li, footer ul + p { margin-top: .5rem; }
+footer a { color: var(--gold); }
+footer :focus-visible { outline-color: var(--gold); box-shadow: none; }
+.noscript { max-width: 52rem; margin-inline: auto; padding: 1rem var(--edge); color: var(--hood); font-weight: 700; }
+
+@media (min-width: 52rem) {
+  /* The red hood lies over the right shoulder, edged with gold. */
+  .gown { display: flex; align-items: stretch; justify-content: space-between; }
+  .gown nav { align-items: center; gap: .5rem; padding: 0 var(--edge) 0 5.75rem; background: linear-gradient(112deg, transparent 3.3rem, var(--gold) 3.3rem 3.8rem, var(--hood) 3.8rem); }
+  .identity { flex: 1 1 0; }
+  .crest { width: 5rem; height: 5rem; }
+  .places { grid-template-columns: repeat(3, 1fr); }
+  .steps { grid-template-columns: repeat(3, 1fr); gap: 2.25rem 0; }
+  .steps li { padding: 3.6rem 1.75rem 0 0; }
+  .steps li::before { left: 1rem; right: -1rem; top: 1.15rem; bottom: auto; width: auto; height: 7px; background: var(--cord); }
+  .steps li:nth-child(3)::before { right: 0; }
+  .braid { max-width: 52rem; }
 }
-@media (prefers-reduced-motion: reduce) { .wait i { animation: none; background-size: 45% 100%; } }
-@media (forced-colors: active) { .rule summary, .shelf li, .used .bookmark { border: 1px solid; } }
-@media print { form, #examples, .choice, .skip { display: none; } }
+@media (min-width: 75rem) {
+  .leaves img { width: 31rem; opacity: .2; }
+  .leaves img:nth-child(1) { right: -9rem; top: 21rem; }
+  .leaves img:nth-child(2) { left: -9rem; top: 19rem; }
+  .leaves img:nth-child(n + 3) { display: block; }
+  .leaves img:nth-child(3) { left: -14rem; top: 52rem; rotate: 5deg; }
+  .leaves img:nth-child(4) { right: -14rem; top: 55rem; rotate: -5deg; }
+  .about .leaves img { opacity: .09; }
+}
+@media (prefers-reduced-motion: no-preference) { #books { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) { .wait i::after { animation: none; clip-path: inset(0 55% 0 0); } }
+@media (forced-colors: active) { .rule summary, #books a, .used .bookmark, .turn > h2, .places > div { border: 1px solid; } }
+@media print { form, #examples, .choice, .next, .skip, .leaves, .shelf, nav { display: none !important; } }

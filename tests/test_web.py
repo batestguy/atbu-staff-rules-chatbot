@@ -116,10 +116,33 @@ def test_reader_explains_one_question_at_a_time():
 
 def test_the_page_says_what_it_must_and_loads_nothing_from_elsewhere():
     client = page()
-    html, css, js = client.get("/").text, client.get("/static/style.css").text, client.get("/static/app.js").text
-    before = html[:html.index('id="send"')]
-    assert "DeepSeek" in before and "Leave out names and private details" in before       # rule 8: before the first question
-    for book in BOOK.values():
-        assert f'<li data-book="{book}">{book}</li>' in html
-    assert not re.search(r'(?:src|href)="(?:https?:)?//', html) and "http" not in css and "@import" not in css
+    html, about, css = client.get("/").text, client.get("/about").text, client.get("/static/style.css").text
+    js = client.get("/static/app.js").text + client.get("/static/about.js").text
+    before, private = html[:html.index('id="fresh"')], about[about.index('id="privacy"'):]
+    assert "DeepSeek" in before and "Leave out names and private details" in before and 'href="/about#privacy"' in before       # rule 8: at the question box, with the whole of it one click away
+    assert "China" in private and "may keep what it receives" in private and "We keep no copy" in private
+    for doc, book in BOOK.items():
+        assert f'<a data-book="{book}" href="/documents/{doc}.pdf" download>' in html and f'[data-book="{book}"]' in css or book == "Senior staff rules"
+    for text in (html, about):
+        assert "trial version" in text.lower() and "Academic Planning and Quality Assurance" in text and not re.search(r'(?:src|href)="(?:https?:)?//', text)
+    assert "http" not in css and "@import" not in css
     assert "innerHTML" not in js and "localStorage" not in js and "sessionStorage" not in js and "cookie" not in js
+
+
+def test_only_the_searched_documents_can_be_downloaded(monkeypatch, tmp_path):
+    for doc in ("policy-ai", "policy-advancement"):
+        (tmp_path / f"{doc}.pdf").write_bytes(b"%PDF boats")
+    monkeypatch.setattr(web, "RAW", tmp_path)
+    got = page().get("/documents/policy-ai.pdf")
+    assert got.content == b"%PDF boats" and got.headers["content-disposition"].startswith("attachment") and "AI" in got.headers["content-disposition"]
+    for other in ("policy-advancement", "laws-establishment", "..%2Fmanifest", "manifest"):       # a draft, one that is not there, and no others
+        assert page().get(f"/documents/{other}.pdf").status_code == 404
+
+
+def test_names_come_from_a_file_that_is_not_in_git(monkeypatch, tmp_path):
+    monkeypatch.setattr(web, "PRIVATE", tmp_path)
+    assert page().get("/people").json() == []
+    (tmp_path / "people.json").write_text('[{"name": "Captain Boat"}]', encoding="utf-8")
+    assert page().get("/people").json() == [{"name": "Captain Boat"}]
+    assert page().get("/pictures/..%2Fpeople.json").status_code == 404
+    assert "web/private/" in (ROOT / ".gitignore").read_text(encoding="utf-8")

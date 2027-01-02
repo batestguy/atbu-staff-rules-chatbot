@@ -12,7 +12,7 @@ import threading
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -22,8 +22,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
+from prompts import BOOK
 from score_practice import split
 
+RAW, PRIVATE = HERE.parent / "data" / "raw", HERE / "private"       # neither is in git: the PDFs, and the crest, photographs, names and page pictures
 PORT, HOSTS = 8100, ["127.0.0.1", "localhost"]
 AT_ONCE = 5                     # questions under way or waiting for Reader, which explains one at a time; then the page says it is busy
 QUESTION, ANSWER, TURNS = 600, 3000, 6      # letters in a question and in an answer, questions in one chat
@@ -102,6 +104,31 @@ def create(graph, hosts=HOSTS):
             finally:
                 places.release()
         return StreamingResponse(lines(), media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
+
+    @app.get("/about")
+    def about():
+        return FileResponse(HERE / "static" / "about.html")
+
+    @app.get("/people")
+    def people():
+        """Who stands behind it: [{name, position, part, photo}]. The names stay out of git, so the page asks for them."""
+        file = PRIVATE / "people.json"
+        return json.loads(file.read_text(encoding="utf-8")) if file.exists() else []
+
+    @app.get("/documents/{doc_id}.pdf")
+    def document(doc_id: str):
+        """A rule book to download. Only those that are searched: never the two drafts."""
+        file = RAW / f"{doc_id}.pdf"
+        if doc_id not in BOOK or not file.exists():
+            raise HTTPException(404)
+        return FileResponse(file, media_type="application/pdf", filename=f"ATBU {BOOK[doc_id].removeprefix('ATBU ')}.pdf")
+
+    @app.get("/pictures/{file}")
+    def picture(file: str):
+        folder = PRIVATE / "pictures"
+        if not folder.is_dir() or file not in {f.name for f in folder.iterdir()}:       # the page also works without them
+            raise HTTPException(404)
+        return FileResponse(folder / file)
 
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     return app

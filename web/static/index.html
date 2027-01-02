@@ -3,67 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ask the ATBU staff rules</title>
-<meta name="description" content="Find a staff rule of ATBU, word for word, with a short explanation. A trial, not an official service.">
+<title>Ask the ATBU rules</title>
+<meta name="description" content="An interactive chatbot for the rules of Abubakar Tafawa Balewa University. It shows the rule itself, word for word, with a short explanation. Trial version.">
 <meta name="robots" content="noindex">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect y='2' width='16' height='5' rx='1' fill='%2326336b'/%3E%3Crect x='1' y='8' width='14' height='5' rx='1' fill='%231f6a73'/%3E%3Crect x='11' y='2' width='2' height='9' fill='%23ffd84a'/%3E%3C/svg%3E">
+<link rel="icon" href="/pictures/crest.webp" type="image/webp">
 <link rel="preload" href="/static/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/marcellus.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body class="chat">
 <a class="skip" href="#question">Skip to the question box</a>
 
-<header>
-  <h1>Ask the ATBU staff rules</h1>
-  <p id="intro">Get the rule itself, word for word, and a short explanation in plain English.</p>
+<div class="leaves" aria-hidden="true"><img src="/pictures/leaf-1.webp" alt=""><img src="/pictures/leaf-2.webp" alt=""><img src="/pictures/leaf-3.webp" alt=""><img src="/pictures/leaf-4.webp" alt=""></div>
+
+<header class="gown">
+  <div class="identity">
+    <img class="crest" src="/pictures/crest.webp" width="304" height="320" alt="Crest of Abubakar Tafawa Balewa University">
+    <p><span class="university">Abubakar Tafawa Balewa University, Bauchi</span> <span class="unit">Interactive chatbot of the Directorate of Academic Planning and Quality Assurance</span></p>
+  </div>
+  <nav aria-label="Pages"><a href="/" aria-current="page">Ask</a><a href="/about">About</a></nav>
 </header>
 
+<section class="shelf" aria-labelledby="shelf">
+  <div class="shelf-head">
+    <h2 id="shelf">Download a rule book</h2>
+    <div class="slide" hidden><button type="button" id="back" aria-label="Earlier rule books"></button><button type="button" id="on" aria-label="More rule books"></button></div>
+  </div>
+  <ul id="books">
+    <li><a data-book="Senior staff rules" href="/documents/cos-senior-2017.pdf" download><strong>Senior staff rules</strong><span>December 2017, 141 pages</span><span class="get">PDF, 0.6 MB</span></a></li>
+    <li><a data-book="Junior staff rules" href="/documents/cos-junior-2017.pdf" download><strong>Junior staff rules</strong><span>December 2017, 72 pages</span><span class="get">PDF, 0.7 MB</span></a></li>
+    <li><a data-book="Postgraduate regulations 2025" href="/documents/guidelines-pg-2025.pdf" download><strong>Postgraduate regulations 2025</strong><span>January 2025, 79 pages</span><span class="get">PDF, 0.9 MB</span></a></li>
+    <li><a data-book="AI policy" href="/documents/policy-ai.pdf" download><strong>AI policy</strong><span>No date, 15 pages</span><span class="get">PDF, 0.3 MB</span></a></li>
+    <li><a data-book="Research ethics policy 2022" href="/documents/policy-research-ethics.pdf" download><strong>Research ethics policy 2022</strong><span>December 2022, 40 pages</span><span class="get">PDF, 2.5 MB</span></a></li>
+    <li><a data-book="Intellectual property policy 2022" href="/documents/policy-ip.pdf" download><strong>Intellectual property policy 2022</strong><span>December 2022, 62 pages</span><span class="get">PDF, 3.5 MB</span></a></li>
+    <li><a data-book="ICT policy 2021-2025" href="/documents/policy-ict.pdf" download><strong>ICT policy 2021-2025</strong><span>Printed period has ended, 27 pages</span><span class="get">PDF, 1.5 MB</span></a></li>
+    <li><a data-book="ATBU Act" href="/documents/laws-establishment.pdf" download><strong>ATBU Act</strong><span>In force from 1988, 28 pages</span><span class="get">PDF, 0.8 MB</span></a></li>
+  </ul>
+</section>
+
 <main>
+  <div id="intro">
+    <h1>What do the ATBU rules say?</h1>
+    <p>Ask in your own words. You get the rule itself, word for word, and a short explanation in plain English.</p>
+  </div>
+
   <div id="talk"></div>
   <p id="status" role="status"></p>
 
   <form id="form" autocomplete="off">
-    <label for="question" id="label">Your question</label>
-    <textarea id="question" name="question" rows="3" maxlength="600" required aria-describedby="care"></textarea>
-    <p id="care"><strong>Leave out names and private details.</strong> Your question goes to DeepSeek, an AI company in China, which may keep it. This page keeps no copy.</p>
-    <p id="wrong" role="alert"></p>
-    <div class="buttons">
+    <div class="line"><label for="question" id="label">Your question</label><span id="count"></span></div>
+    <div class="write">
+      <textarea id="question" name="question" rows="3" maxlength="600" required aria-describedby="care"></textarea>
       <button type="submit" id="send">Find the rules</button>
-      <button type="button" id="fresh" class="quiet" hidden>Start a new question</button>
+    </div>
+    <p id="full" hidden>This chat has reached 6 questions. Start a new chat to ask more.</p>
+    <p id="wrong" role="alert"></p>
+    <div class="foot">
+      <p id="care">Leave out names and private details. <span>An outside AI service, DeepSeek, helps find your rules.</span> <a href="/about#privacy">How your question is used</a></p>
+      <button type="button" id="fresh" class="quiet" hidden>New chat</button>
     </div>
   </form>
 
   <section id="examples" aria-labelledby="try">
     <h2 id="try">Or try one of these</h2>
     <ul>
-      <li><button type="button" class="example">How many days of casual leave do I get?</button></li>
-      <li><button type="button" class="example">What happens if I stay away from work without permission?</button></li>
-      <li><button type="button" class="example">Who owns something I invent at work?</button></li>
+      <li><button type="button" class="chip">How many days of casual leave do I get?</button></li>
+      <li><button type="button" class="chip">What happens if I stay away from work without permission?</button></li>
+      <li><button type="button" class="chip">Who owns something I invent at work?</button></li>
     </ul>
   </section>
 </main>
 
 <footer>
-  <h2>Before you rely on an answer</h2>
-  <ul>
-    <li>This is a trial. It is not an official service of the university.</li>
-    <li>Nobody has confirmed that these documents are still in force. For a decision that matters, ask the Registry.</li>
-    <li>A small AI model writes the explanations, and it can be wrong. Check them against the rule.</li>
-  </ul>
-  <h2>What it searches</h2>
-  <ul class="shelf">
-    <li data-book="Senior staff rules">Senior staff rules</li>
-    <li data-book="Junior staff rules">Junior staff rules</li>
-    <li data-book="Postgraduate regulations 2025">Postgraduate regulations 2025</li>
-    <li data-book="AI policy">AI policy</li>
-    <li data-book="Research ethics policy 2022">Research ethics policy 2022</li>
-    <li data-book="Intellectual property policy 2022">Intellectual property policy 2022</li>
-    <li data-book="ICT policy 2021-2025">ICT policy 2021-2025</li>
-    <li data-book="ATBU Act">ATBU Act</li>
-  </ul>
+  <div>
+    <h2>Before you rely on an answer</h2>
+    <ul>
+      <li>This is a trial version. Its answers are not official rulings of the university.</li>
+      <li>Nobody has confirmed that these documents are still in force. For a decision that matters, ask the Registry.</li>
+      <li>A small AI model writes the explanations, and it can be wrong. Check them against the rule.</li>
+    </ul>
+    <p><a href="/about">How it works and who made it</a></p>
+  </div>
 </footer>
 
-<noscript><p class="noscript">This page needs JavaScript to send your question.</p></noscript>
+<noscript><p class="noscript">This page needs JavaScript to send your question. You can still download the rule books.</p></noscript>
 <script src="/static/app.js"></script>
 </body>
 </html>

@@ -31,7 +31,7 @@ confirmed as in force and permission is pending. Never use the two drafts as rul
 6. **Say which version of the rules.** `in_force` stays `unconfirmed` until an office confirms it.
 7. **Report the compact (Q4_K_M) version's scores**, because that is what staff use.
 8. **Do not store users' questions**, on web, phone or server: no log, no saved LangGraph state, no LangSmith tracing. DeepSeek may keep what
-   it is sent, so the app must say so before the first question.
+   it is sent. The question box must name DeepSeek, ask to leave out names and private details, and link to the full notice on the About page (owner, 2027-01-02).
 9. **Only Reader writes explanations, and only from rules the search returned.** DeepSeek never writes one. No source, no explanation.
 10. Never invent ATBU rules. Test text must be labelled as invented (see `trial/requests/`).
 
@@ -98,6 +98,7 @@ Never install into system Python, conda `base`, `ds-general` or `drlca-rag`.
 - `src/reader.py` runs the compact Reader in llama.cpp (`.tools/`, fetched by `src/reader.py engine`), on this computer only, with the engine's log and prompt store off: keep them off. After any change to its prompt, settings or engine run
   `src/reader.py time compact-2B-3408` (13 minutes): it also compares the answers with those scored.
 - `src/live_check.py run|sheets|mark` asks new questions through the whole system and has AI readers mark them blind; files in `data/processed/live_check/`. Its 60 questions have been used to choose: no fresh test, and never training examples.
+- How the page looks and why: `docs/UI_DESIGN.md`; keep it in step. Names, photographs, the crest and pictures of ATBU pages stay in `web/private/`, never in git (`web/pictures.py` makes the pictures).
 - `web/app.py` serves the page in `web/static/` (plain HTML, CSS and JavaScript, nothing loaded from elsewhere). Keep it on 127.0.0.1 until the owner orders otherwise. Text from the server is put in as text, never as HTML. After a change look at it at phone width and run an accessibility check with an answer open.
 - Reader gets the user's own words. The manager's rewording is for searching only.
 - The key is in the user's environment as `DEEPSEEK_API_KEY`. Never print it, write it to a file, or put it in the web page or phone app.

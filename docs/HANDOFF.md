@@ -57,6 +57,8 @@ Later:
 
 ## Start here next time
 
+**The page was redesigned on 2027-01-02** (`docs/UI_DESIGN.md`). Waiting for the owner: their own name and position, and the two photographs, for `web/private/people.json` and `web/private/pictures/`.
+
 State on 2027-01-01: stages 7 and 8 are finished and pushed; Reader was connected to the graph on 2027-01-02. **Reader's first stage 9 run is finished**; every file is whole on the laptop (checksums compared) and the Colab machine is released.
 **Where step 3 stands on 2027-01-02: 224 examples with sums are judged and ready** (`marked.jsonl` 96, `older_marked.jsonl` 41, `new_sums.jsonl` 58 of 60, `new_none.jsonl` 29 of 30; `passed()` in `src/sum_examples.py` gives them). All were made by program: `src/mark_sums.py` with `src/find_sums.py`, then `src/vary_sums.py`. **Do not run these again without need:** the verdicts hold for the exact wording. The two `unmarked` files hold 5 and 6 that could not be marked, `older_out.json` the 5 that had to leave the training set. What was found out before:
 - Of the 130 judged sums, 29 rest on rules set aside for the new test and drop out; 101 are left. None of the 101 rests on a close relative of those rules either.

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About the ATBU rules assistant</title>
+<meta name="description" content="Where the idea came from, how the assistant works, whom it helps and how your question is used.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/pictures/crest.webp" type="image/webp">
+<link rel="preload" href="/static/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="about">
+<a class="skip" href="#main">Skip to the text</a>
+
+<div class="leaves" aria-hidden="true"><img src="/pictures/leaf-1.webp" alt=""><img src="/pictures/leaf-2.webp" alt=""><img src="/pictures/leaf-3.webp" alt=""><img src="/pictures/leaf-4.webp" alt=""></div>
+
+<header class="gown">
+  <div class="identity">
+    <img class="crest" src="/pictures/crest.webp" width="304" height="320" alt="Crest of Abubakar Tafawa Balewa University">
+    <p><span class="university">Abubakar Tafawa Balewa University, Bauchi</span> <span class="unit">Interactive chatbot of the Directorate of Academic Planning and Quality Assurance</span></p>
+  </div>
+  <nav aria-label="Pages"><a href="/">Ask</a><a href="/about" aria-current="page">About</a></nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <div id="intro">
+    <h1>The rules, in everyone's reach</h1>
+    <p>An interactive chatbot from the Directorate of Academic Planning and Quality Assurance. It finds the university's own rules and explains them in plain English.</p>
+  </div>
+
+  <section aria-labelledby="idea">
+    <h2 id="idea">Where the idea came from</h2>
+    <p class="lead">The assistant was inspired by our director and the staff of the directorate.</p>
+    <ul id="people"></ul>
+  </section>
+
+  <section aria-labelledby="how">
+    <h2 id="how">How it works</h2>
+    <p class="lead">Each part does one job, and each job can be checked.</p>
+    <ol class="steps">
+      <li><h3>You ask</h3><p>In your own words. If the answer differs for senior and junior staff, it can ask which you are.</p></li>
+      <li><h3>Search finds</h3><p>Our own search looks through about 1,500 rules in 8 documents, by word and by meaning.</p></li>
+      <li><h3>DeepSeek picks</h3><p>An AI service chooses the rules that fit. It never writes the explanation.</p></li>
+      <li><h3>You see the rules</h3><p>Word for word, with the section and page, before any AI explains them.</p></li>
+      <li><h3>Reader explains</h3><p>A small AI model, trained on these documents, writes a few plain sentences. It gets only the rules shown to you and your chat.</p></li>
+      <li><h3>Code checks</h3><p>If the explanation names no rule shown, or holds a figure the rules do not, it is hidden. The rules stay.</p></li>
+    </ol>
+    <p>If DeepSeek cannot be reached, the search chooses the rules by itself.</p>
+  </section>
+
+  <section aria-labelledby="why">
+    <h2 id="why">Why not just ask a general AI chatbot?</h2>
+    <ul class="braid">
+      <li><h3>It shows the rule itself</h3><p>A general chatbot may answer from memory. Here the university's own words stand next to every explanation.</p></li>
+      <li><h3>You can check it in seconds</h3><p>Every rule comes with its document, section and page, and the full document is one click away.</p></li>
+      <li><h3>It keeps to ATBU</h3><p>It searches ATBU documents only, so it does not mix in the rules of another university.</p></li>
+      <li><h3>It knows senior from junior</h3><p>The two groups have separate rule books. When that matters, it can ask which you are.</p></li>
+      <li><h3>It can say "I did not find it"</h3><p>When no rule answers, it sends you to the Registry instead of guessing.</p></li>
+      <li><h3>It doubts its own numbers</h3><p>An explanation with a date or amount that is not in the rules is not shown.</p></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="who">
+    <h2 id="who">Where it helps</h2>
+    <div class="places">
+      <div><h3>In committee meetings</h3><ul><li>Look up a rule while the matter is on the table</li><li>Read the exact words aloud, with section and page</li><li>Compare the senior and junior rules</li></ul></div>
+      <div><h3>For staff</h3><ul><li>Check leave, promotion, loans or housing before you apply</li><li>See which office decides</li><li>Ask follow-up questions in the same chat</li></ul></div>
+      <div><h3>For students</h3><ul><li>Check postgraduate regulations on supervision, theses and examinations</li><li>See what the AI and research ethics policies ask of you</li><li>Download the full document</li></ul></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="results">
+    <h2 id="results">How well it does so far</h2>
+    <p class="lead">On 2 January 2027 we asked it 60 new questions. Other AI models marked the answers, not people.</p>
+    <ul class="braid">
+      <li><p><strong>The right rule was among those shown every time</strong>, for all 52 questions that the documents answer.</p></li>
+      <li><p><strong>The explanation was fully right for 37 of those 52</strong>, about 7 in 10. That is not good enough yet, so always read the rule as well.</p></li>
+      <li><p><strong>It turned away all 8 questions</strong> that the documents do not cover.</p></li>
+    </ul>
+    <p>We have not yet compared it side by side with a general AI chatbot.</p>
+  </section>
+
+  <section id="privacy" aria-labelledby="private" tabindex="-1">
+    <h2 id="private">How your question is used</h2>
+    <ul class="braid">
+      <li><p><strong>It goes to DeepSeek.</strong> DeepSeek is an AI company in China. It reads your question, and the earlier ones in the same chat, to choose the rules.</p></li>
+      <li><p><strong>DeepSeek may keep what it receives.</strong> That is why we ask you to leave out names and private details.</p></li>
+      <li><p><strong>We keep no copy.</strong> Your chat lives in your own browser page and is gone when you close it.</p></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="limits">
+    <h2 id="limits">What it cannot do</h2>
+    <ul class="braid">
+      <li><p>It gives no official rulings. For a decision that matters, ask the Registry.</p></li>
+      <li><p>Nobody has confirmed that these documents are still in force. Circulars and later changes are not included.</p></li>
+      <li><p>It does not work out dates or amounts for you.</p></li>
+    </ul>
+  </section>
+
+  <p class="go"><a href="/">Ask a question</a></p>
+</main>
+
+<footer><div><p>Trial version. Directorate of Academic Planning and Quality Assurance, Abubakar Tafawa Balewa University, Bauchi.</p></div></footer>
+<script src="/static/about.js"></script>
+</body>
+</html>

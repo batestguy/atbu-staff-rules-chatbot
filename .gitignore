@@ -52,3 +52,6 @@ question_checks*.json
 # The owner's marks on the training examples
 example_checks*.json
 thirty_checks*.json
+
+# The web page: crest, photographs, names and pictures of ATBU pages. They stay on the laptop
+web/private/

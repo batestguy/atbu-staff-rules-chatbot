@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const form = $("form"), box = $("question"), send = $("send"), fresh = $("fresh"), talk = $("talk"), state = $("status"), wrong = $("wrong");
 const MOST = 6;
+const NEXT = ["Are there any exceptions?", "Who decides this?", "What happens if I do not follow it?"];      // follow-ups that fit most rules
 let chat = [], call = null;
 
 function make(tag, name, text) {
@@ -80,6 +81,7 @@ function showAnswer(turn, got) {
     }
     parts.push(choice);
   }
+  if (!asks && chat.length < MOST) parts.push(goOn(Boolean(got.explanation)));
   turn.said.replaceChildren(...parts);
   for (const id of got.used) {
     const d = [...turn.rules.querySelectorAll(".rule")].find((r) => r.dataset.id === id);
@@ -90,9 +92,26 @@ function showAnswer(turn, got) {
   }
 }
 
+// The chat can go on: said in words under the newest answer, with follow-ups to pick if there is an explanation to follow.
+function goOn(explained) {
+  const next = make("div", "next"), chips = make("div", "chips");
+  if (!explained) {
+    next.append(make("h3", "", "Keep going"), make("p", "", "Look through the rules below, or ask again in other words in the box at the bottom."));
+    return next;
+  }
+  next.append(make("h3", "", "Keep going"), make("p", "", "Ask a follow-up in the box below, or pick one:"), chips);
+  for (const words of NEXT) {
+    const b = make("button", "chip", words);
+    b.type = "button";
+    b.onclick = () => ask(words);
+    chips.append(b);
+  }
+  return next;
+}
+
 function busy(yes) {
   send.disabled = yes;
-  for (const b of document.querySelectorAll(".choice button, .example")) b.disabled = yes;
+  for (const b of document.querySelectorAll(".choice button, .chip")) b.disabled = yes;
 }
 
 function settle() {
@@ -100,7 +119,11 @@ function settle() {
   document.body.classList.toggle("asked", asked);
   fresh.hidden = !asked;
   $("label").textContent = asked ? "Ask a follow-up" : "Your question";
-  for (const e of [$("label"), box, $("care"), send]) e.hidden = full;
+  send.textContent = asked ? "Send" : "Find the rules";
+  box.rows = asked ? 1 : 3;
+  $("count").textContent = asked ? `Question ${chat.length + 1} of ${MOST}` : "";
+  $("full").hidden = !full;
+  for (const e of [$("label"), $("count"), box, $("care"), send]) e.hidden = full;
 }
 
 function startAgain(words) {
@@ -122,6 +145,7 @@ async function ask(question) {
   const mine = call = new AbortController();
   const turns = [...chat.map((t) => t.question), question], said = chat.map((t) => t.whole);
   wrong.textContent = "";
+  talk.querySelector(".next")?.remove();
   const block = make("article", "turn"), head = make("h2", "", question), turn = { question, block, said: make("section", "said"), rules: make("section", "rules") };
   head.tabIndex = -1;
   const wait = make("div", "wait");
@@ -183,5 +207,18 @@ form.addEventListener("submit", (e) => {
 });
 box.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); } });
 fresh.addEventListener("click", () => startAgain());
-for (const b of document.querySelectorAll(".example")) b.addEventListener("click", () => ask(b.textContent));
+for (const b of document.querySelectorAll("#examples .chip")) b.addEventListener("click", () => ask(b.textContent));
+
+// The shelf slides by touch, by wheel, by Tab, and by these two buttons when there is more than fits.
+const books = $("books"), back = $("back"), on = $("on");
+function shelf() {
+  const more = books.scrollWidth - books.clientWidth;
+  back.parentElement.hidden = more < 4;
+  back.disabled = books.scrollLeft < 4;
+  on.disabled = books.scrollLeft > more - 4;
+}
+back.onclick = () => books.scrollBy({ left: -books.clientWidth * .8 });
+on.onclick = () => books.scrollBy({ left: books.clientWidth * .8 });
+books.addEventListener("scroll", shelf, { passive: true });
+new ResizeObserver(shelf).observe(books);
 settle();
