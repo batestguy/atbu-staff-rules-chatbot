@@ -285,6 +285,19 @@ def numbers_in(text):
     return set(re.findall(r"\d+(?:\.\d+)?", plain(text)))
 
 
+SHARING = r"\b(shar(e|es|ed|ing)|split|equal|equally|divided?)\b"
+PEOPLE = r"(us|them|you|people|persons?|staff|members?|colleagues?|friends|occupants?|tenants?|workers?|officers?|lecturers?)"
+
+
+def follows(share, known):
+    """Whether a share that is not written in the text still follows from it: a quarter if four people share, a half if a plain majority is asked for."""
+    if share == "1/2" and re.search(r"(?<!\d/\d )(?<!\d% )\bmajority\b(?! of (?:at least |not less than )?\d+[/%])", known):
+        return True
+    n = re.fullmatch(r"1/(\d+)", share)
+    return bool(n and int(n[1]) > 1 and re.search(SHARING, known)
+                and re.search(rf"(?<![\d./(]){n[1]} (?:of )?(?:(?!of\b)[a-z]+ )?{PEOPLE}\b|\b(?:we are|there are|shared (?:by|between|among)) {n[1]}\b(?![\d/%]|\.\d| (?:hour|day|week|month|year))", known))
+
+
 def unknown(text, known):
     """What a sum uses that stands neither in the question nor in a rule nor in an earlier result. known: all of these, as plain() gives them.
     One gap: the month of May on its own always passes, because "may" stands in most rules."""
@@ -299,7 +312,7 @@ def unknown(text, known):
     months = "|".join(MONTHS).lower()
     take(rf"\b(?:(\d{{1,2}}) )?({months})(?: (\d{{4}}))?\b", lambda m: has(rf"(?<!\d){m[1]} {m[2]}\b" if m[1] else rf"\b{m[2]}\b") and (not m[3] or has(rf"(?<!\d){m[3]}(?!\d)")))
     same = {"1/2": "50%", "50%": "1/2", "1/4": "25%", "25%": "1/4"}
-    take(r"(?<![\d/])(\d+/\d+|\d+(?:\.\d+)?%)", lambda m: any(has(rf"(?<![\d/.]){re.escape(s)}") for s in (m[1], same.get(m[1], m[1]))))
+    take(r"(?<![\d/])(\d+/\d+|\d+(?:\.\d+)?%)", lambda m: any(has(rf"(?<![\d/.]){re.escape(s)}") for s in (m[1], same.get(m[1], m[1]))) or follows(m[1], known))
     take(r"\bmajority\b", lambda m: has(r"\bmajority\b|\bmore than 1/2\b"))
     left = re.sub(r"\bin (hour|day|week|month|year)s?\b", " ", left)
     take(r"(?<![\d.])n?(\d+(?:\.\d+)?) (hour|day|week|month|year)s?\b", lambda m: has(rf"(?<![\d.]){re.escape(m[1])}\b(?!\.\d)[^.;?!]{{0,60}}?\b{m[2]}s?\b"))

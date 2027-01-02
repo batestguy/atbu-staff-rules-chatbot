@@ -73,6 +73,26 @@ def test_every_number_of_a_sum_must_have_been_given(sum_, missing):
     assert unknown(sum_, plain(RULE + " My boat came on May 5th with 18 crew.")) == missing
 
 
+@pytest.mark.parametrize("sum_, said, known", [
+    ("1/4 of N8,000", "Four of us share a boat that costs N8,000. Sharers pay equally.", True),
+    ("1/3 of N9,000", "We are three in the hut and split the N9,000.", True),
+    ("1/5 of N9,000", "The N9,000 is divided equally. There are 5 junior sailors, 5 junior staff in all.", True),
+    ("1/2 of 30", "The new flag needs a majority of the 30 votes.", True),
+    ("1/2 of 30", "It needs a majority of the votes cast. 30 votes were cast.", True),
+    ("1/4 of N8,000", "Three of us share a boat that costs N8,000.", False),                    # another number of people
+    ("1/4 of N8,000", "Four of us bought a boat for N8,000.", False),                          # nobody shares
+    ("1/4 of N8,000", "We share a boat for 4 weeks. It costs N8,000. See section 4(2).", False),      # four of something else
+    ("1/4 of N8,000", "We share a boat, 14 of us. It costs N8,000.", False),
+    ("3/4 of N8,000", "Four of us share a boat that costs N8,000.", False),
+    ("1/2 of 30", "It needs a two-thirds majority of the 30 votes.", False),
+    ("1/2 of 30", "It needs a majority of two-thirds of the 30 votes.", False),
+    ("1/2 of 30", "It needs a majority of at least 60% of the 30 votes.", False),
+    ("1/3 of 30", "The new flag needs a majority of the 30 votes.", False),
+    ("1/2 of 30", "There are 30 sailors.", False)])
+def test_a_share_may_follow_from_people_who_share_or_from_a_majority(sum_, said, known):
+    assert (unknown(sum_, plain(said)) == []) == known
+
+
 def test_a_stretch_of_days_is_read_in_both_its_dates():
     for said in ("from 14 to 30 September", "14-30 September", "14th to 30th September", "14 September to 30 September"):
         assert unknown("14 September to 30 September", plain(said)) == [] and unknown("13 September to 30 September", plain(said)) == ["13 september"]

@@ -2,6 +2,7 @@
 
     .venv\\Scripts\\python.exe src\\sum_sets.py make       the rules shown with the new examples, from the search in use (about two minutes)
     .venv\\Scripts\\python.exe src\\sum_sets.py join       writes data/processed/train_search_sums/ (seconds)
+    .venv\\Scripts\\python.exe src\\sum_sets.py questions  the 40 new test questions as Reader sees them, for src/number_answers.py (about two minutes)
 
 join starts from the set of the run numbers-2B-3407 (src/number_sets.py) and stops if that file, or the practice set, has changed. Then
     the examples in the new form take the place of the old ones, with the same rules shown, in the same place;
@@ -88,9 +89,9 @@ def those_to_leave():
             "taken out by the judges": [r for f in ("marked", "older_marked") for r in lines(FOLDER / f"{f}.jsonl") if r["questions"][0] not in fine]}
 
 
-def make():
+def searched(records):
+    """What answered() of src/reader_sets.py needs: the rules the search finds for each record, the rules, their close relatives, those never to be shown."""
     from search import open_search, query
-    from sum_examples import passed
     from tune_search import relatives
     live, held = open_search(), off_limits()[1]
     clauses, ids, close = {c["id"]: c for c in live.clauses}, [c["id"] for c in live.clauses], defaultdict(set)
@@ -98,11 +99,28 @@ def make():
         close[a].add(b)
         close[b].add(a)
     near = {b for a in close if held(a) for b in close[a]}
-    never, rng, records = lambda i: held(i) or i in near, random.Random(SEED), [r for f, r in passed() if f in ADDED]
-    found = [[ids[i] for i in live.ranked(query(r["questions"]))] for r in records]
+    return [[ids[i] for i in live.ranked(query(r["questions"]))] for r in records], clauses, close, lambda i: held(i) or i in near
+
+
+def make():
+    from sum_examples import passed
+    rng, records = random.Random(SEED), [r for f, r in passed() if f in ADDED]
+    found, clauses, close, never = searched(records)
     rows = [(answered(r, f, clauses, close, never, rng), r) for r, f in zip(records, found)]
     NEW.mkdir(exist_ok=True)
     print(write(NEW / "new_rows.jsonl", [{"rules": m[0], "questions": m[1], "answers": m[2], "needed": r["clauses"], "kind": r["kind"], "sort": r["sort"]} for m, r in rows]))
+    print("the search itself had every needed rule in its first 8 for", sum(set(r["clauses"]) <= set(f[:8]) for r, f in zip(records, found)), "of", len(records))
+
+
+def questions():
+    """The 40 new test questions with the rules the search returns, needed ones put in if missed, as was done for the 40 older ones."""
+    from number_sets import rows_for
+    from sum_examples import records_of
+    records = records_of("questions")
+    found, clauses, close, never = searched(records)
+    answers, _ = rows_for(records, found, clauses, close, never, random.Random(SEED), 0)
+    print(write(NEW / "questions_answers.jsonl", answers))
+    print(write(NEW / "questions.jsonl", [{"messages": messages(r, clauses)} for r in answers]))
     print("the search itself had every needed rule in its first 8 for", sum(set(r["clauses"]) <= set(f[:8]) for r, f in zip(records, found)), "of", len(records))
 
 
@@ -135,7 +153,7 @@ def join():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    steps = {"make": make, "join": join}
+    steps = {"make": make, "join": join, "questions": questions}
     if len(sys.argv) != 2 or sys.argv[1] not in steps:
         sys.exit(__doc__)
     steps[sys.argv[1]]()

@@ -35,7 +35,7 @@ untrained models with invented rules. Neither holds ATBU text.
 
 ## Waiting on the project owner
 
-1. **Before step 6:** may the calculator accept the two kinds of share it refused in practice (see "First thing to do")? **Done on 2027-01-02:** the owner read the 30 examples with sums and marked all right.
+1. Nothing for step 6. **Done on 2027-01-02:** the owner read the 30 examples with sums and marked all right.
 2. Reading the 30 examples (`data/processed/train_numbers/thirty.html`) is **no longer urgent**: the run that used them is not kept. It is needed again only if the examples are used in another run.
 
 On 2027-01-02 the owner said to go on with all steps: the AI judges, the training, and a report and a commit after each stage. Pushing to GitHub still needs the owner's order.
@@ -67,9 +67,9 @@ State on 2027-01-01: stages 7 and 8 are finished and pushed, except that Reader 
 - Helpers, not in git and not needed: `.tmp/step3/` (`cache.py` saves the rules and their relatives in 18 seconds, `look.py` lists the 101, `older.py` the flagged ones, `rules.py` and `full.py` show free rules).
 
 **First thing to do:** step 6 of "code does the sums", the blind reading, which decides whether `sums-2B-3407` is kept. Steps 1 to 5 are done: the real run finished on 2027-01-02, its files are whole, the Colab machine is released, and it keeps all four practice limits (`docs/PLAN.md`, last entry). Do not train it again.
-1. Ask the owner first whether the calculator may accept two kinds of share it now refuses (2 of the 6 practice sums): `1/4 of` when the question only says four people share, and `1/2 of` when the rule only says "majority". Then the tests and the rehearsal have to be run again (`src/rehearse_sums.py`). It must be settled before the new test is answered, never after.
-2. The notebook `answer` must learn to stop at "=" (`with_sums` in `train.ipynb`), and `src/number_answers.py` must read the 40 new questions (`data/processed/train_sums/questions.jsonl`) as well as the 25 older ones on tables and two-part answers.
-3. Answer them on Colab with the new model and the three older ones (`reader9-2B-3407-epochs1`, `reader9-2B-3408-epochs1`, `numbers-2B-3407`), then two blind AI readers, with spoiled answers mixed in. The limits are in `docs/PLAN.md` (2027-01-02, "It is kept if"). Watch the final yes or no after a right sum: in the rehearsal it was wrong in 3 of 20 with new numbers, and the practice questions could not settle it.
+1. **Done:** the owner said yes to the two kinds of share, and the calculator accepts them. The rehearsal runs again with it: `run_alone_on_colab.sh train rehearsal-2B-3407-again1`, then `src/rehearse_sums.py score rehearsal-2B-3407-again1`. It has to pass.
+2. **Done:** the notebook `answer` does sums with the calculator, and `src/number_answers.py` reads the 40 new questions and the 25 older ones on two sheets. The whole marking was tried with pretend answers.
+3. Next: `src/number_answers.py prepare sums-answers-1 reader9-2B-3407-epochs1 reader9-2B-3408-epochs1 numbers-2B-3407 sums-2B-3407`, `run_alone_on_colab.sh answer sums-answers-1`, `sheet`, then two new AI readers for each sheet (never more than 3 at once; they write `reader_a1.json`, `reader_b1.json`, `reader_a2.json`, `reader_b2.json`), then `mark`. The limits are in `docs/PLAN.md` (2027-01-02, "It is kept if"). Watch the final yes or no after a right sum: in the rehearsal it was wrong in 3 of 20 with new numbers, and the practice questions could not settle it.
 
 Before starting: plug the laptop in, and close programs that are not needed. On 2026-12-31 Claude Code stopped the copying job because the laptop was low on memory, while the training itself went on. Started from an ordinary WSL window, the job does not depend on Claude Code.
 
